@@ -11,8 +11,9 @@ Aspire-orchestrated distributed application (net10.0). One command brings up
 the whole system:
 
 - **Aspire AppHost** (this repo) — wires the containers (Redis with data
-  volume, RabbitMQ + management plugin, PostgreSQL with six logical
-  databases), the LocalSES email emulator, and every app service.
+  volume, RabbitMQ + management plugin, PostgreSQL with seven logical
+  databases), the LocalSES email emulator, the ntfy push emulator, and every
+  app service.
   `aspire.config.json` points at `snowcoreBlog.Aspire.csproj`.
 - **YARP ingress** — single HTTPS entry point; route-level auth policies
   (`regularReader`, `regularAdmin`) whose claim/scheme literals must stay in
@@ -51,7 +52,7 @@ The root repo is the orchestrator; the products live in git submodules
 
 | Path | Repo | Contents |
 |---|---|---|
-| `snowcoreBlog.Backend` | snowcoreBlog.Backend | `BusinessServices/` (Articles, AuthorsManagement, ReadersManagement, AdminsManagement), `Shared/Services/` (IAM, Email, Push, Documents, Stripe, UrlShortener, ServiceNotifications, ApiAccessRestrictions, AspireYarpGateway, ...), `Shared/Shared.Core` (shared kernel) + per-service `Shared/<Service>.Core` projects (Articles.Core, ReadersManagement.Core, AuthorsManagement.Core, AdminsManagement.Core, ServiceNotifications.Core, Stripe.Core, Documents.Core, UrlShortener.Core, ApiAccessRestrictions.Core) |
+| `snowcoreBlog.Backend` | snowcoreBlog.Backend | `BusinessServices/` (Articles, AuthorsManagement, ReadersManagement, AdminsManagement), `Shared/Services/` (IAM, Email, Push, Documents, Stripe, UrlShortener, ServiceNotifications, ApiAccessRestrictions, ConsentManagement, AspireYarpGateway, ...), `Shared/Shared.Core` (shared kernel) + per-service `Shared/<Service>.Core` projects (Articles.Core, ReadersManagement.Core, AuthorsManagement.Core, AdminsManagement.Core, ServiceNotifications.Core, Stripe.Core, Documents.Core, UrlShortener.Core, ApiAccessRestrictions.Core, ConsentManagement.Core) |
 | `snowcoreBlog.Frontend` | snowcoreBlog.Frontend | `Host`, `Client`, `ClientShared`, `Core`, `Infrastructure`, `Modules`, `WasmForDebugging` + per-area `*.Tests` |
 | `snowcoreBlog.Console` | snowcoreBlog.Console | `App` (RazorConsole TUI) |
 | `snowcoreBlog.App` | snowcoreBlog.App | mobile client (.NET MAUI; single `snowcoreBlog.App/snowcoreBlog.App` project) |
@@ -64,7 +65,10 @@ Cross-repo contracts to keep in mind:
 - `snowcoreBlog.Universal` (shared kernel) and `snowcoreBlog.Universal/PublicApi`
   (service DTOs + endpoint contracts) are **duplicated per consumer repo**
   (Backend, Frontend, Console). A contract change must be mirrored into **all
-  three** — the frontend compiles against its own copy.
+  three** — the frontend compiles against its own copy. Follow the
+  **`universal-submodule-sync`** skill: edit Backend's Universal submodule,
+  compile, commit+push on `release`, then pull inside the Frontend/Console
+  Universal submodules — never hand-copy generated files between checkouts.
 - The root `.csproj` holds direct `ProjectReference`s into submodule projects;
   the gateway is referenced with `IsAspireProjectResource="false"`.
 - `Gateway.Middleware`/`AspireYarpGateway` couple to `ApiAccessRestrictions`
@@ -77,7 +81,7 @@ Cross-repo contracts to keep in mind:
   `snowcoreBlog.Backend.Shared.Core`, `snowcoreBlog.PublicApi`,
   `snowcoreBlog.Backend.Infrastructure`, `snowcoreBlog.ServiceDefaults`,
   `snowcoreBlog.ApplicationLaunch(.Implementations)`,
-  `snowcoreBlog.Backend.{IAM,Email,AspireYarpGateway}.Core`.
+  `snowcoreBlog.Backend.{IAM,Email,Push,UrlShortener,AspireYarpGateway}.Core`.
   A microservice `PackageReference`s ServiceDefaults/PublicApi/Infrastructure,
   the ApplicationLaunch module and any cross-service `<Service>.Core`; the only
   remaining `ProjectReference`s are its own `<Service>.Core` (tests keep
@@ -86,7 +90,9 @@ Cross-repo contracts to keep in mind:
   its gateway-integration implementations in-process).
   Bump `Version` in `pack-shared-packages.ps1` + the `PackageVersion` entries in
   the root `Directory.Packages.props` **together** whenever a packed project
-  changes, then re-run the pack script.
+  changes, then re-run the pack script. After re-packing the same version, clear
+  the local NuGet cache of the `snowcoreblog.*` packages (user cache lives at
+  `E:\Cache\Nuget\packages`) or restore serves the stale nupkg.
 
 ## First-time setup
 
@@ -183,6 +189,10 @@ This starts the containers, all backend services, both frontends and the YARP
 ingress (admin portal under `/admin`). Startup order is declared with
 `WaitFor(...)` in `Program.cs`.
 
+While services are running they lock their bin DLLs (MSB3027) — to validate a
+compile without stopping the stack, build to a throwaway output folder and
+delete it afterwards: `dotnet build <proj> -o .\artifacts\verify-<name>`.
+
 Build a single repo solution when working inside one product:
 
 ```bash
@@ -210,6 +220,10 @@ Tests are run per-project, not solution-wide:
 # Single test project
 dotnet test <test-project>.csproj
 ```
+
+The MTP runner rejects VSTest-style arguments — filtering uses
+`--filter-class` / `--filter-method` (passed directly to the runner), never
+`--filter`.
 
 ## Linting
 
@@ -259,7 +273,9 @@ Models/ Options/ Repositories/Marten   RequestPersistence/   Services/   Steps/<
 - Simple flows return `IMaybe<Dto>` converted with `ToApiResponse`; error
   results are `[None] public partial record XError;` source-generated records.
 - Repositories extend `BaseMartenRepository<TEntity>`; every entity/DTO the
-  Marten serializer touches must be registered in `CoreSerializationContext`.
+  Marten serializer touches must be registered in the service's own
+  `<Service>SerializationContext` (chained over
+  `InfrastructureSerializationContext`).
 - Worker services (IAM, Email, Push) expose no business endpoints.
 - Startup extension naming: `UseHostingConfiguration`,
   `UseServiceDefaultsConfiguration`, `AddHostingConfiguration`,

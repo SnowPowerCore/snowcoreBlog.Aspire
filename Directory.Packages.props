@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
@@ -59,21 +59,29 @@
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <!-- snowcoreBlog backend shared packages (published to the local feed by snowcoreBlog.Backend/pack-shared-packages.ps1) -->
-    <PackageVersion Include="snowcoreBlog.Backend.Shared.Core" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.PublicApi" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.Backend.Infrastructure" Version="0.1.0" />
+    <PackageVersion Include="snowcoreBlog.Backend.Shared.Core" Version="0.2.3" />
+    <PackageVersion Include="snowcoreBlog.PublicApi" Version="0.2.9" />
+    <PackageVersion Include="snowcoreBlog.Backend.Infrastructure" Version="0.2.3" />
     <PackageVersion Include="snowcoreBlog.ServiceDefaults" Version="0.1.0" />
     <PackageVersion Include="snowcoreBlog.ApplicationLaunch" Version="0.1.0" />
     <PackageVersion Include="snowcoreBlog.ApplicationLaunch.Implementations" Version="0.1.0" />
     <PackageVersion Include="snowcoreBlog.Backend.IAM.Core" Version="0.1.0" />
     <PackageVersion Include="snowcoreBlog.Backend.Email.Core" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.Backend.AspireYarpGateway.Core" Version="0.1.0" />
+    <PackageVersion Include="snowcoreBlog.Backend.Push.Core" Version="0.2.4" />
+    <PackageVersion Include="snowcoreBlog.Backend.UrlShortener.Core" Version="0.2.3" />
+    <PackageVersion Include="snowcoreBlog.Backend.AspireYarpGateway.Core" Version="0.2.3" />
     <!-- TickerQ Packages (pinned to 10.4.0 = last MIT/Apache dual-licensed release; newer versions are commercial).-->
     <PackageVersion Include="TickerQ" Version="10.4.0" />
     <PackageVersion Include="TickerQ.Dashboard" Version="10.4.0" />
     <!-- Database Packages -->
-    <PackageVersion Include="Marten" Version="9.47.0" />
-    <PackageVersion Include="Marten.SourceGenerator" Version="9.47.0" />
+    <!-- Marten bumped 9.47.0 -> 9.64.0 for its Weasel 9.51 floor: Weasel 9.42 reads
+         table indexes via regclassout quoting, so a document table whose name
+         PostgreSQL must quote (the dotless-i AdminInviteEntity table) read back with
+         zero indexes and every restart re-issued a bare CREATE INDEX that failed with
+         42P07 "relation already exists". Fixed in Weasel 9.47.1 (bare relname
+         readback, weasel#750/#756). -->
+    <PackageVersion Include="Marten" Version="9.64.0" />
+    <PackageVersion Include="Marten.SourceGenerator" Version="9.64.0" />
     <PackageVersion Include="Marten.CommandLine" Version="7.40.5" />
     <!-- MassTransit Packages -->
     <PackageVersion Include="MassTransit" Version="8.5.10" />

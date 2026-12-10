@@ -22,6 +22,7 @@ var dbIamEntitiesDb = postgres.AddDatabase("db-iam-entities");
 var dbIpRestrictionsEntitiesDb = postgres.AddDatabase("db-ip-restrictions-entities");
 var dbDocumentsEntitiesDb = postgres.AddDatabase("db-documents-entities");
 var dbAdminsEntitiesDb = postgres.AddDatabase("db-admins-entities");
+var dbConsentEntitiesDb = postgres.AddDatabase("db-consent-entities");
 
 var backendIamProject = builder.AddProject<Projects.snowcoreBlog_Backend_IAM>("backend-iam")
     .WithReference(cache)
@@ -37,11 +38,19 @@ builder.AddProject<Projects.snowcoreBlog_Backend_Email>("backend-email")
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq);
 
-// builder.AddProject<Projects.snowcoreBlog_Backend_Push>("backend-push")
-//     .WithReference(cache)
-//     .WaitFor(cache)
-//     .WithReference(rabbitmq)
-//     .WaitFor(rabbitmq);
+// Push notifications: MassTransit worker that delivers to ntfy. Targets the
+// public ntfy.sh by default; the optional parameters below point it at the
+// local ntfy container (https://localhost:4010) or a token-protected topic.
+var ntfyServerUri = builder.AddParameter("ntfy-server-uri");
+var ntfyAccessToken = builder.AddParameter("ntfy-access-token", secret: true);
+
+builder.AddProject<Projects.snowcoreBlog_Backend_Push>("backend-push")
+    .WithReference(cache)
+    .WaitFor(cache)
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
+    .WithEnvironment("Ntfy__ServerUri", ntfyServerUri)
+    .WithEnvironment("Ntfy__AccessToken", ntfyAccessToken);
 
 var backendAuthorsManagementProject = builder.AddProject<Projects.snowcoreBlog_Backend_AuthorsManagement>("backend-authorsmanagement")
     .WithReference(cache)
@@ -69,13 +78,18 @@ var backendArticlesProject = builder.AddProject<Projects.snowcoreBlog_Backend_Ar
     .WithReference(dbSnowCoreBlogArticleEntitiesDb)
     .WaitFor(dbSnowCoreBlogArticleEntitiesDb);
 
-// var backendUrlShortenerProject = builder.AddProject<Projects.snowcoreBlog_Backend_UrlShortener>("backend-urlshortener")
-//     .WithReference(cache)
-//     .WaitFor(cache)
-//     .WithReference(rabbitmq)
-//     .WaitFor(rabbitmq)
-//     .WithReference(dbSnowCoreBlogEntitiesDb)
-//     .WaitFor(dbSnowCoreBlogEntitiesDb);
+var backendUrlShortenerProject = builder.AddProject<Projects.snowcoreBlog_Backend_UrlShortener>("backend-urlshortener")
+    .WithReference(cache)
+    .WaitFor(cache)
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
+    .WithReference(dbSnowCoreBlogEntitiesDb)
+    .WaitFor(dbSnowCoreBlogEntitiesDb);
+
+// Cookie consent (GDPR): pseudonymous consent records for anonymous visitors.
+var backendConsentManagementProject = builder.AddProject<Projects.snowcoreBlog_Backend_ConsentManagement>("backend-consentmanagement")
+    .WithReference(dbConsentEntitiesDb)
+    .WaitFor(dbConsentEntitiesDb);
 
 var backendServiceNotificationsProject = builder.AddProject<Projects.snowcoreBlog_Backend_ServiceNotifications>("backend-servicenotifications")
     .WithReference(cache)
@@ -133,7 +147,10 @@ var adminFrontendAppHostProject = builder.AddProject<Projects.snowcoreBlog_Admin
 
 // builder.AddProject<Projects.snowcoreBlog_Console_App>("console-appdefault");
 
-// builder.Addntfy("ntfy", 4010);
+// Local ntfy server for offline push testing: subscribe from the ntfy app or
+// the dashboard below, then point the backend at it via the ntfy-server-uri
+// parameter (defaults to the public ntfy.sh instance when the parameter is unset).
+builder.Addntfy("ntfy", 4010);
 builder.AddLocalSES("local-ses");
 
 builder.AddYarp("ingress")
@@ -149,6 +166,10 @@ builder.AddYarp("ingress")
     .WaitFor(backendApiAccessRestrictionsProject)
     .WithReference(backendDocumentsProject)
     .WaitFor(backendDocumentsProject)
+    .WithReference(backendUrlShortenerProject)
+    .WaitFor(backendUrlShortenerProject)
+    .WithReference(backendConsentManagementProject)
+    .WaitFor(backendConsentManagementProject)
     .WithReference(backendAdminsManagementProject)
     .WaitFor(backendAdminsManagementProject)
     // .WithReference(frontendAppHostProject)

@@ -23,11 +23,16 @@ order in the root repo.
   `AddLocalSES("local-ses")` (custom container resource,
   `docker.io/dansyuqri/local-ses:latest`, HTTP port 8282 — defined in
   `Extensions/LocalSESResourceBuilderExtensions.cs` + `Resources/LocalSESResource.cs`).
-  The ntfy resource exists (`Addntfy`, port 4010) but is **commented out** in
-  `Program.cs`, same as the Console app registration.
-- Six logical Postgres databases: `db-snowcore-blog-entities`,
+  The ntfy resource is enabled (`Addntfy("ntfy", 4010)`) as the local push
+  emulator; `backend-push` is wired with `cache` + `rabbitmq` references and
+  takes `Ntfy__ServerUri` / `Ntfy__AccessToken` from the `ntfy-server-uri` /
+  `ntfy-access-token` parameters — unset parameters yield empty values and the
+  Push service falls back to the public `https://ntfy.sh`. The Console app
+  registration remains commented out.
+- Seven logical Postgres databases: `db-snowcore-blog-entities`,
   `db-snowcore-blog-article-entities`, `db-iam-entities`,
-  `db-ip-restrictions-entities`, `db-documents-entities`, `db-admins-entities`.
+  `db-ip-restrictions-entities`, `db-documents-entities`, `db-admins-entities`,
+  `db-consent-entities` (Cookie Consent service).
 
 ## Wiring Rules
 

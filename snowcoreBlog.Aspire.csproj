@@ -38,6 +38,8 @@
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\Push\snowcoreBlog.Backend.Push.csproj" />
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\ServiceNotifications\snowcoreBlog.Backend.ServiceNotifications.csproj" />
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\Documents\snowcoreBlog.Backend.Documents.csproj" />
+    <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\UrlShortener\snowcoreBlog.Backend.UrlShortener.csproj" />
+    <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\ConsentManagement\snowcoreBlog.Backend.ConsentManagement.csproj" />
     <ProjectReference Include="snowcoreBlog.Frontend\Host\snowcoreBlog.Frontend.Host.csproj" />
     <ProjectReference Include="snowcoreBlog.AdminFrontend\snowcoreBlog.AdminFrontend.csproj" />
     <ProjectReference Include="snowcoreBlog.Console\App\snowcoreBlog.Console.App.csproj" />
