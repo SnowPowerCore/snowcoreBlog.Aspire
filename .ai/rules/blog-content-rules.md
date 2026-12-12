@@ -44,12 +44,27 @@ rendering, or the site-notification system.
    Why: Marten has no FK-enforced ordering here — the two-insert one-commit
    pattern is what keeps article+content consistent.
 
-3. **No article-edit flow exists yet; publication is a metadata flip**: the
-   only mutation endpoint is `SetArticlePublicationEndpoint`
-   (`PUT admin/articles/{id:guid}/publication`, NOT stepified — direct
-   `IDocumentSession` injection) doing `article with { PublishedAt = req.Publish
-   ? (req.PublishedAt?.UtcDateTime ?? DateTime.UtcNow) : null }` then
-   `Store` + `SaveChangesAsync`. The admin routes are anonymous catch-alls today
+3. **No article-edit flow exists yet; review + publication are metadata flips**:
+   mutations are `SetArticlePublicationEndpoint`
+   (`PUT admin/articles/{id:guid}/publication`), `SetArticleReviewDecisionEndpoint`
+   (`PUT admin/articles/{id:guid}/review`) and the stepified
+   `SubmitArticleForReviewEndpoint` (`POST articles/{id:guid}/submission`,
+   `authorAccount` claim + antiforgery). Publication stays a direct
+   `IDocumentSession` flip of `PublishedAt`; the review decision is direct too
+   (approve ⇒ `ReviewStatus=Approved` + `PublishedAt=now`, reject ⇒
+   `Rejected` + comment required + `PublishedAt=null`), both evicting
+   `ArticlesCacheKeys.Latest` + `SlugPrefix + slug`. Submission runs
+   `ValidateArticleOwnershipStep → ValidateArticleSubmissionStateStep →
+   SubmitArticleForReviewStep → NotifyAdminsOfSubmissionStep` (best-effort
+   `SendGenericPush` to ntfy topic `snowcoreblog-article-review` via
+   `IRequestClient`; MassTransit lives in the Articles service since this flow).
+   Review state lives on `ArticleEntity` (`ReviewStatus`, `ReviewComment`,
+   `SubmittedForReviewAt`; entity enum `ArticleReviewStatus` mirrors the
+   PublicApi `ArticleReviewStatusDto` through `Steps/Articles/Shared/ArticleStatusMapper`).
+   Public reads return ONLY published articles
+   (`GetLatestArticlesWithSnapshotsAsync` / `GetBySlugWithLatestSnapshotAsync`
+   filter `PublishedAt != null`); drafts/submissions are author-visible via
+   `GET articles/mine` only. The admin routes are anonymous catch-alls today
    (`// TODO: restrict to admin users` in code).
    Why: when adding real editing, APPEND a new snapshot (new `ModifiedAt`) —
    never mutate existing ones; and do not "fix" the anonymous route without
@@ -111,15 +126,24 @@ rendering, or the site-notification system.
   repository call) or reviving FastSharp-style modules/envelope helpers.
 - A new "activate" endpoint duplicating `IsActive` on the update DTO.
 - Content DTOs added anywhere but the ×3-mirrored PublicApi.
+- Re-mapping review status per endpoint — all ArticleEntity→ArticleAdminDto
+  projections go through `ArticleStatusMapper`.
+- Publishing public article reads without the `PublishedAt != null` filter.
+- Failing a submission because the admin push failed — the push is
+  best-effort and must never gate the persisted state change.
 
 ## Evidence
 
 - Entities + seed: `snowcoreBlog.Backend/Shared/Articles.Core/Entities/Article/` (`ArticleEntity.cs`, `ArticleSnapshotEntity.cs`, `ArticleSeedData.cs`)
 - Repository: `.../BusinessServices/Articles/Interfaces/Repositories/Marten/IArticleRepository.cs` (+ impl)
 - Slug/creation step: `.../BusinessServices/Articles/Steps/Articles/Create/GenerateSlugStep.cs`
+- Submission steps: `.../BusinessServices/Articles/Steps/Articles/SubmitForReview/` + `Steps/Articles/Shared/ArticleStatusMapper.cs`
 - Publication: `.../BusinessServices/Articles/Endpoints/Articles/Admin/SetArticlePublicationEndpoint.cs`
+- Review decision: `.../BusinessServices/Articles/Endpoints/Articles/Admin/SetArticleReviewDecisionEndpoint.cs`
+- Submission/mine endpoints: `.../BusinessServices/Articles/Endpoints/Articles/SubmitArticleForReviewEndpoint.cs`, `GetMyArticlesEndpoint.cs`
 - Seeder: `.../BusinessServices/Articles/Services/ArticlesApplicationLaunchService.cs`
 - FastEndpoints endpoints: `.../Shared/Services/ServiceNotifications/Endpoints/Notifications/`
   (`CreateNotificationEndpoint.cs` direct CRUD, `GetActiveNotificationsEndpoint.cs`
   stepified read); FE config: `.../Extensions/Startup/FastEndpointsConfigurationExtensions.cs`
 - Frontend render: `snowcoreBlog.Frontend/Modules/Articles/Pages/ArticleDetailsPage.razor`; bar state: `snowcoreBlog.Frontend/Modules/ServiceNotifications/Features/NotificationBar/NotificationBarState.cs`
+- Author surfaces: `snowcoreBlog.Frontend/Modules/Articles/Pages/Fluent/MyArticlesPage.razor`; admin queue: `snowcoreBlog.AdminFrontend/Components/Pages/Articles.razor`

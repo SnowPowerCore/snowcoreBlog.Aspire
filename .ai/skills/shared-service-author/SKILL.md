@@ -67,9 +67,11 @@ endpoints): `MapEndpoints` = `MapDefaultEndpoints()` only.
 ## Step 4 — Domain registrations that always get forgotten
 
 - Marten: `options.RegisterDocumentType<T>()` per entity +
-  `_serializer.UseTypeInfoResolver(CoreSerializationContext.Default)` +
+  `_serializer.UseTypeInfoResolver(<Service>SerializationContext.Default)` +
   `AllDocumentsSoftDeleted()` + `UseLightweightSessions()` + `UseNpgsqlDataSource()`.
-- `CoreSerializationContext`: `[JsonSerializable]` for every entity/DTO/event.
+- `<Service>SerializationContext` (`<Service>/Serialization/`): `[JsonSerializable]`
+  for every entity/DTO/event this service serializes (shared runtime types come
+  from the chained `InfrastructureSerializationContext`).
 - PublicApi DTOs + `ApiTagConstants.<Service>` — mirrored ×3 (Backend +
   Frontend + Console copies).
 - Repositories: interface extends `IRepository<T>`; impl inherits
@@ -100,7 +102,7 @@ your own types.
 
 ## Red Flags
 
-- Missing `RegisterDocumentType` / `CoreSerializationContext` entry (runtime
+- Missing `RegisterDocumentType` / `<Service>SerializationContext` entry (runtime
   serialization failure).
 - YARP cluster without routes, or routes with an undecided
   `AuthorizationPolicy`.

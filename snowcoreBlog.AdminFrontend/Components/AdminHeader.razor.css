@@ -1,27 +1,22 @@
-.admin-header {
-    background: var(--neutral-layer-2);
-    border-bottom: 1px solid var(--neutral-stroke-divider-rest, rgba(255,255,255,.08));
-    position: sticky;
-    top: 0;
-    z-index: 10;
+/* Header chrome mirrors the public frontend's GeneralHeader.razor.css. */
+
+::deep fluent-card {
+    --base-height-multiplier: 16;
 }
 
-.admin-header-inner {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 10px 32px;
+::deep fluent-button::part(control),
+::deep fluent-anchor::part(control) {
+    padding: 12px 12px;
+    height: 32px;
+    box-sizing: border-box;
+    align-items: center;
 }
 
-.admin-header-title {
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.2;
-}
-
-.admin-header-subtitle {
-    font-size: 11px;
-    line-height: 1.2;
-    color: var(--neutral-foreground-hint);
+::deep p {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
 }
 
 .admin-identity-email {
@@ -30,8 +25,12 @@
     max-width: 260px;
 }
 
-::deep .cursor-pointer { cursor: pointer; }
-
-@media (max-width: 991.98px) {
-    .admin-header-inner { padding: 10px 16px; }
+/* Portal marker under the brand title — the only deliberate deviation from
+   the public frontend's GeneralHeader, so admins can tell the portals apart. */
+.admin-header-subtitle {
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--neutral-foreground-hint);
 }
+
+::deep .cursor-pointer { cursor: pointer; }

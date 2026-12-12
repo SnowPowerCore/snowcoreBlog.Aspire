@@ -1,6 +1,8 @@
 <div class="page-header">
     <div class="page-header-text">
-        <h1 class="page-header-title">@Title</h1>
+        @* Page title typography mirrors the public frontend pages
+           (FluentLabel + Bootstrap fs-1 fw-bold utilities). *@
+        <FluentLabel Class="page-header-title fs-1 fw-bold mb-0">@Title</FluentLabel>
         @if (!string.IsNullOrEmpty(Subtitle))
         {
             <p class="page-header-subtitle">@Subtitle</p>

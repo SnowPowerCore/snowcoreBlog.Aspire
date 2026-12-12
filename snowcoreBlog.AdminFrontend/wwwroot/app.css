@@ -1,8 +1,7 @@
 html, body {
     margin: 0;
     padding: 0;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background-color: var(--neutral-layer-1);
+    font-family: 'Source Sans 3', 'Aptos', 'SF Pro', 'Ubuntu Sans', sans-serif;
     color: var(--neutral-foreground-rest);
 }
 
@@ -15,9 +14,9 @@ html, body {
 
 #app { min-height: 100vh; }
 
-/* FluentUI dark-theme body base (bootstrap reboot keeps everything else) */
+/* FluentUI dark-theme body base (bootstrap reboot keeps everything else); the
+   decorative backdrop texture is drawn by AdminLayout's scoped ::before. */
 body {
-    background-color: var(--neutral-layer-1);
     color: var(--neutral-foreground-rest);
 }
 
@@ -55,6 +54,7 @@ body {
     white-space: pre-wrap;
 }
 
-/* Centered auth panels (login / invite acceptance) */
-.auth-panel { max-width: 480px; }
+/* Centered auth panels (login / invite acceptance) — the card floats centered
+   over the backdrop like the public frontend's sign-in screen. */
+.auth-panel { max-width: 480px; margin-inline: auto; padding-block: 32px; }
 .auth-panel-wide { max-width: 560px; }

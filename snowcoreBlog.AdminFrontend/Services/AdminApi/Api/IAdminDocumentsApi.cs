@@ -15,6 +15,10 @@ public interface IAdminDocumentsApi
     [Get("/admin/documents/v1")]
     Task<IApiResponse<ApiResponse>> SearchDocuments([Query] int page, [Query] int pageSize, [Query] string? search, [Query] string? category, [Query] int? status, [RequestOptions] IApizrRequestOptions options);
 
+    /// <summary>Uploads a document (multipart form-data). Dedup-aware: identical content returns the existing record.</summary>
+    [Post("/upload/v1")]
+    Task<IApiResponse<ApiResponse>> UploadDocument([AliasAs("file")] StreamPart file, [AliasAs("category")] string category, [RequestOptions] IApizrRequestOptions options);
+
     [Delete("/{id}/v1")]
     Task<IApiResponse> DeleteDocument(Guid id, [RequestOptions] IApizrRequestOptions options);
 }

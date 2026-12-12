@@ -1,0 +1,13 @@
+@* Rendered by AuthorizeRouteView (Routes.razor) when navigation is not
+   authenticated — bounces the browser to /login. forceLoad makes the circuit
+   drop the request through RequireAdminSignInMiddleware on the fresh
+   document request as well. *@
+@inject NavigationManager Navigation
+
+@code
+{
+    protected override void OnInitialized()
+    {
+        Navigation.NavigateTo("login", forceLoad: true);
+    }
+}

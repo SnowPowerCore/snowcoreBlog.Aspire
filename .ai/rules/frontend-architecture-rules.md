@@ -58,6 +58,35 @@ new frontend code belongs.
 7. **Any PublicApi contract change is mirrored ×3** (Backend, Frontend, Console copies under `snowcoreBlog.Universal/PublicApi`) in the same changeset — the frontend compiles only against its own copy. Regenerated Refitter interfaces and `.refitter` overrides must be updated in all three (see the `frontend-api-clients` skill).
    Why: a missing mirror breaks unrelated repo builds.
 
+## FluentUI 4.13 API Facts (compile-error preventers)
+
+Verified against the 4.13.1 assemblies — members that DO NOT exist (CS0117/CS0234):
+- `Typography`: only `Body` and `H1`–`H6` (no `Caption`, no `Hero`).
+- `Appearance`: no `Transparent` — use `Stealth` for quiet toolbar buttons.
+- Icon sizes: ONLY 10/16/20/24/28/32/48 (`Icons.Regular.Size14` → CS0234).
+- `FluentStack`: `VerticalAlignment` = `Top`/`Center`/`Bottom` (no `Start`);
+  uses `VerticalAlignment`/`HorizontalAlignment`, not `AlignItems`.
+- `MessageIntent.Info` (no `Information`).
+- No `BadgeAppearance` — badges are custom CSS classes
+  (`.badge .badge-success|.badge-warning|.badge-danger|.badge-info|.badge-neutral`).
+
+Members that behave differently than expected:
+- In modules, `Icons` needs an alias —
+  `@using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons`
+  (the plain namespace `@using` is not enough → CS0246).
+- `FluentSelect`/`FluentOption` `Value`/`@bind-Value` are STRING-typed even
+  when `TOption` is an enum — bind `TypeText`/`ActionText` strings and
+  `Enum.TryParse` on save.
+- `FluentSwitch.OnChange` is `EventCallback<bool>` — use `@(() => _ = Task())`
+  no-arg lambdas, not `_ =>`.
+- Two-way `@bind-Value` on an init-only record property fails in generated
+  code (CS8852) — use local mutable form-model classes or
+  `Value`/`ValueChanged` with `with`-expression handlers.
+
+Why: each of these compiles for nobody and only fails at build time; grepping
+the FluentUI DLL (`E:\Cache\Nuget\packages\microsoft.fluentui.aspnetcore.components.icons\<ver>\lib\...`)
+with an ASCII-contains check settles name doubts when the docs are unclear.
+
 ## Red Flags
 
 - `new HttpClient()` or a feature-private named client where an Apizr manager exists.

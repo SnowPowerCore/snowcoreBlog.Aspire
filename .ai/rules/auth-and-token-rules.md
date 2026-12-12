@@ -1,5 +1,5 @@
 ---
-description: Auth and token domain — reader/admin identity split, gateway-vs-module JWT minting, Redis refresh-token rotation with self-healing claims, per-service antiforgery, anonymous-surface gates, no-password-login rule
+description: Auth and token domain — reader/admin identity split, gateway-vs-module JWT minting, Redis refresh-token rotation with self-healing claims, jti-based access-token revocation, per-service antiforgery, anonymous-surface gates, no-password-login rule
 globs: ["snowcoreBlog.Backend/**/*.cs", "snowcoreBlog.Frontend/**/*.cs", "snowcoreBlog.AdminFrontend/**/*.cs"]
 alwaysApply: false
 ---
@@ -112,6 +112,43 @@ revoke, claims handling, or an anonymous surface that must be gated.
    owns sessions/tokens — the contract boundary keeps key material out of the
    token service.
 
+8. **Access-token revocation is jti-based and never stores token material**:
+   every issued access JWT (reader and admin) carries a random `jti` claim
+   (`JwtRegisteredClaimNames.Jti`) registered in
+   `Shared/Shared.Core/Tokens/TokenRevocationRegistry.cs` (DI singleton per
+   service, keys in `TokenRevocationConstants`: ZSET `tokens-live` member
+   `{kind}:{userId:N}:{jti}` scored by expiry, `token-owner:{jti}` owner
+   pointer, `token-revoked:{jti}` marker — all TTL-bound to the token
+   lifetime, so the registry self-cleans). The gateway rejects revoked tokens
+   in `OnTokenValidated` (`RejectRevokedTokenAsync` in
+   `AspireYarpGateway/Extensions/WebApplicationBuilderExtensions.cs`) for BOTH
+   JwtBearer schemes; tokens without a `jti` pass, and Redis being down
+   fails OPEN. Issuers register jti at mint time
+   (`ReaderAccountTokenPairIssuer` + `RotateReaderTokenPairStep`,
+   `AdminTokenPairIssuer.IssueAndSetCookieAsync`); self-service
+   `tokens/revoke` parses the jti out of the access cookie WITHOUT validation
+   and revokes it; admin tooling (AdminsManagement, `Claims(adminAccount)`)
+   exposes `GET admin/tokens`, `POST admin/tokens/revoke` and
+   `POST admin/tokens/revoke-user` — revoking a user's reader-kind tokens
+   ALSO deletes the refresh record + lock + pointer, otherwise the browser
+   silently re-logs-in. The portal page is `AdminFrontend/Components/Pages/Tokens.razor`
+   (`IAdminsApi` GetTokens/RevokeToken/RevokeUserTokens).
+   Why: revoking only the Redis refresh record leaves a live access token
+   accepted until expiry; storing raw tokens in Redis to support revocation
+   would persist secret material.
+
+9. **Cookie→Authorization middleware must use indexer assignment, never
+   `Headers.Append`**: `UserCookieJsonWebTokenMiddleware` runs at BOTH the
+   gateway and each backend service. `Headers.Append(Authorization, ...)` at
+   two hops yields a comma-joined `"Bearer jwt,Bearer jwt"` value, which the
+   JWT handler then mis-parses as a 5-segment JWE (IDX14309/IDX12709).
+   Set the header via `Headers[Authorization] = $"Bearer {token}"` guarded
+   with `ContainsKey`, and read `Headers[Authorization][0]` on the consuming
+   side.
+   Why: header-writing middleware that runs at multiple pipeline hops
+   multiplies values with `Append` — the failure is an invisible suffix that
+   still "looks correct" in a debugger.
+
 ## Red Flags
 
 - `SecurityTokenDescriptor` for a READER token outside the gateway consumer.
@@ -123,6 +160,10 @@ revoke, claims handling, or an anonymous surface that must be gated.
 - Antiforgery state from one service's module used for another service's call.
 - Redis record reads without the pointer check (revoked-but-unexpired tokens
   would resurrect).
+- Revocation that persists token material, or that only deletes the refresh
+  record (the access JWT stays valid until expiry).
+- `Headers.Append("Authorization", ...)` in cookie-lifting middleware
+  (duplicate header across hops → JWE misparse).
 
 ## Evidence
 
@@ -133,4 +174,7 @@ revoke, claims handling, or an anonymous surface that must be gated.
 - Admin issuer: `.../AdminsManagement/Services/AdminTokenPairIssuer.cs`; claim constants `.../AdminsManagement/Constants/AdminClaimConstants.cs`, `AdminSecurityConstants.cs`
 - Claim provider consumer: `.../AuthorsManagement/Features/ReturnClaimsIfUserAuthorConsumer.cs`
 - Gateway admin scheme: `.../Shared/Services/AspireYarpGateway/Extensions/WebApplicationBuilderExtensions.cs`
+- Revocation registry: `.../Shared/Shared.Core/Tokens/TokenRevocationRegistry.cs`, `.../Shared/Shared.Core/Constants/TokenRevocationConstants.cs`
+- Admin token endpoints: `.../AdminsManagement/Endpoints/Tokens/{ListManagedTokens,RevokeManagedToken,RevokeManagedUserTokens}Endpoint.cs`
+- Reader self-revoke (jti from cookie): `.../ReadersManagement/Endpoints/Tokens/RevokeReaderAccountTokenEndpoint.cs`
 - Cookie constants: `.../Shared/Shared.Core/Constants/AuthCookieConstants.cs`

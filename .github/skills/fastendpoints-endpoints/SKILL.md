@@ -40,7 +40,9 @@ Every endpoint responds with `ApiResponse` (in `snowcoreBlog.Universal/PublicApi
 
 `IMaybe<T>` extensions produce it: `ToApiResponse(serializerOptions)` + `ToStatusCode()`
 (`Some<T>` → HTTP 200, `INone<T>` → HTTP 400, anything else → 500). Source-gen
-serialization is mandatory: `SerializerContext(CoreSerializationContext.Default)`.
+serialization is mandatory: `SerializerContext(<Service>SerializationContext.Default)`
+— every service owns its context (e.g. `ReadersManagementSerializationContext`),
+chained over `InfrastructureSerializationContext` for shared runtime types.
 
 **Validation failures also return the envelope:** `Validator<T>()` failures come
 back as HTTP 400 whose BODY is the `ApiResponse` envelope — the global
@@ -59,7 +61,7 @@ public class GetArticleBySlugEndpoint : EndpointWithoutRequest<ApiResponse?>
     {
         Get("{slug}");
         Version(1);                                        // real route becomes /{slug}/v1
-        SerializerContext(CoreSerializationContext.Default);
+        SerializerContext(ArticlesSerializationContext.Default);
         ResponseCache(1800);                               // GETs may cache at the edge/browser
         Description(b => b
             .WithTags(ApiTagConstants.Articles)

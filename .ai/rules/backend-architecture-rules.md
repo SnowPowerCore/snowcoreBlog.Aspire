@@ -14,7 +14,7 @@ documents or DTOs for serialization, or deciding where a shared type belongs.
 
 - **Business services** (domain-facing): `snowcoreBlog.Backend/BusinessServices/` — `Articles`, `AuthorsManagement`, `ReadersManagement`, `AdminsManagement`.
 - **Shared/platform services**: `snowcoreBlog.Backend/Shared/Services/` — `IAM`, `Email`, `Push`, `Documents`, `Stripe`, `UrlShortener`, `ServiceNotifications`, `ApiAccessRestrictions`, `AspireYarpGateway`, ...
-- **Shared code**: `Shared/Shared.Core` is the shared **kernel** (`BaseEntity`, `IRepository<T>`, compiled-query + hasher + step-checkpoint interfaces, auth/cookie constants, request-persistence entities) and `Shared/Infrastructure` holds base repositories, `CoreSerializationContext`, step-progress, durable-request persistence and OpenTelemetry extensions. Every service's domain-specific entities/events live in its **own `<Service>.Core` project** (`Shared/Articles.Core`, `Shared/ReadersManagement.Core`, `Shared/AuthorsManagement.Core`, `Shared/AdminsManagement.Core`, `Shared/ServiceNotifications.Core`, `Shared/Stripe.Core`, `Shared/Documents.Core`, `Shared/UrlShortener.Core`, `Shared/ApiAccessRestrictions.Core`), which references only the kernel.
+- **Shared code**: `Shared/Shared.Core` is the shared **kernel** (`BaseEntity`, `IRepository<T>`, compiled-query + hasher + step-checkpoint interfaces, auth/cookie/revocation constants, request-persistence entities) and `Shared/Infrastructure` holds base repositories, `InfrastructureSerializationContext` (shared runtime types), step-progress, durable-request persistence and OpenTelemetry extensions. Every service's domain-specific entities/events live in its **own `<Service>.Core` project** (`Shared/Articles.Core`, `Shared/ReadersManagement.Core`, `Shared/AuthorsManagement.Core`, `Shared/AdminsManagement.Core`, `Shared/ServiceNotifications.Core`, `Shared/Stripe.Core`, `Shared/Documents.Core`, `Shared/UrlShortener.Core`, `Shared/ApiAccessRestrictions.Core`), which references only the kernel.
 - **Persistence**: Marten 9.x over PostgreSQL via Npgsql data sources (Aspire connection names). Most business services share `db-snowcore-blog-entities` (ReadersManagement, AuthorsManagement + platform ServiceNotifications/UrlShortener); some own dedicated DBs (`db-snowcore-blog-article-entities` for Articles, `db-admins-entities` for AdminsManagement); platform services own `db-iam-entities`, `db-documents-entities`, `db-ip-restrictions-entities`, `db-stripe-entities`.
 - **Messaging**: MassTransit over RabbitMQ; **HTTP**: FastEndpoints 8.3; **pipelines**: MinimalStepifiedSystem 1.2.2.
 
@@ -55,8 +55,9 @@ documents or DTOs for serialization, or deciding where a shared type belongs.
 3. **Worker services (IAM, Email, Push) expose no business endpoints** — their `MapEndpoints` is `MapDefaultEndpoints()` only, and their logic lives in `Features/<Area>/<Consumer>` consumers.
    Why: they exist to react to messages; adding HTTP surface to them blurs the service boundary and forces anonymous YARP routes that shouldn't exist.
 
-4. **Every type the STJ source generator touches must be registered in `CoreSerializationContext`** (`snowcoreBlog.Backend/Shared/Infrastructure/Context/CoreSerializationContext.cs`): add `[JsonSerializable(typeof(...))]` entries for new DTOs, entities, MassTransit `DataResult<T>` payloads, SSE event types. Consumers: FastEndpoints `SerializerContext(CoreSerializationContext.Default)`, Marten serializer (`_serializer.UseTypeInfoResolver(CoreSerializationContext.Default)`), step-progress final frames.
-   Why: an unregistered type fails **at runtime** (reflection-based serialization is trimmed away), not at compile time.
+4. **Serialization is per-service: every type a service serializes goes in ITS OWN `<Service>SerializationContext`** (`<Service>/Serialization/<Service>SerializationContext.cs`, namespace-relative `[JsonSerializable(typeof(...))]` entries), chained over the shared runtime types of `Shared/Infrastructure/Context/InfrastructureSerializationContext.cs` via `SetJsonSerializationContext(<Service>SerializationContext.Default)` (an extension in `Shared/Infrastructure/Extensions/JsonSerializerOptionsExtensions.cs`). The chain is wired once per service in `FastEndpointsConfigurationExtensions` (`SerializerContext` + `c.Serializer.Options`), `HostingConfigurationExtensions`, `MartenConfigurationExtensions` (`UseTypeInfoResolver`) and `MassTransitConfigurationExtensions`.
+   **MassTransit resolves a message against the LOCAL service's chain** — every contract a service publishes OR consumes (including `DataResult<T>` wrappers and fault events) must be registered in THAT service's context, not only in the owning service's. Audit the full emit set when contracts change (`git grep -oh 'DataResult<[A-Za-z0-9_.]*>' -- '<Service>/Features'` + the service's `IRequestClient<T>` inventory); a missing type surfaces one MassTransit failure per restart, never all at once.
+   Why: an unregistered type fails **at runtime** (reflection-based serialization is trimmed away), not at compile time — and cross-service contracts are exactly the ones nobody thinks to re-register locally.
 
 5. **Telemetry goes through the shared extension** — services call `builder.Services.AddOpenTelemetryConfiguration()`, which wraps `OpenTelemetryExtensions.ConnectBackendServices()` (FastEndpoints, Redis, Npgsql, MassTransit listener, Marten tracing/meters). Extend that shared method for new instrumented dependencies; never wire per-service ad-hoc tracing.
    Why: one place guarantees identical instrumentation across all services.
@@ -71,7 +72,13 @@ documents or DTOs for serialization, or deciding where a shared type belongs.
 
 - A service folder layout that invents new top-level folders outside the gold set.
 - `Program.cs` calling raw `builder.Services.AddFastEndpoints()` / `app.UseFastEndpoints()` instead of the named configuration extensions.
-- A new DTO/entity shipping without a `CoreSerializationContext` entry.
+- A new DTO/entity shipping without a `<Service>SerializationContext` entry.
+- A consumed cross-service contract registered only in the OWNING service's
+  context (the local chain will not resolve it).
+- Registering derived subclasses of a base whose member is `virtual`+`override`
+  (e.g. polymorphic mapper inputs) — the STJ source generator can emit a
+  duplicate `__value_<Member>` local (CS0128); register the base/declared type
+  only.
 - Business endpoints appearing in a worker service.
 - A `[JsonSerializable]`-worthy type referenced from a step but "temporarily" serialized by reflection.
 
@@ -79,6 +86,6 @@ documents or DTOs for serialization, or deciding where a shared type belongs.
 
 - Gold structure + Program.cs order: `snowcoreBlog.Backend/BusinessServices/ReadersManagement/Program.cs`
 - Startup extension files: `snowcoreBlog.Backend/BusinessServices/ReadersManagement/Extensions/Startup/*.cs`
-- Serialization context: `snowcoreBlog.Backend/Shared/Infrastructure/Context/CoreSerializationContext.cs`
+- Serialization contexts: `snowcoreBlog.Backend/BusinessServices/ReadersManagement/Serialization/ReadersManagementSerializationContext.cs` + `snowcoreBlog.Backend/Shared/Infrastructure/Context/InfrastructureSerializationContext.cs`
 - OTel: `snowcoreBlog.Backend/Shared/Infrastructure/Extensions/OpenTelemetryExtensions.cs`
 - Contract homes: `snowcoreBlog.Backend/Shared/ReadersManagement.Core/Contracts/ReaderAccountTempUserCreated.cs`, `snowcoreBlog.Backend/Shared/IAM.Core/Contracts/ValidateAdminExists.cs`

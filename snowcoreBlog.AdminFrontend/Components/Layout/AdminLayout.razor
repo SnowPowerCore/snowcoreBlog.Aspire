@@ -1,9 +1,18 @@
+@using Microsoft.FluentUI.AspNetCore.Components.DesignTokens
+@using snowcoreBlog.AdminFrontend.Services
 @inherits LayoutComponentBase
+@implements IDisposable
 
-<FluentDesignTheme Mode="DesignThemeModes.Dark" StorageName="admin-theme" />
+@inject BodyFont BodyFont
+@inject ThemeService ThemeService
+
+<FluentDesignTheme Mode="@ThemeService.CurrentMode" ModeChanged="@HandleThemeModeChanged" StorageName="admin-theme" />
 <FluentToastProvider />
+<FluentDialogProvider />
+<FluentTooltipProvider />
+<FluentMenuProvider />
 
-<div class="admin-shell d-flex flex-column min-vh-100">
+<div class="admin-shell d-flex flex-column min-vh-100" @ref="_shell">
     <AdminHeader />
     <div class="admin-body d-flex flex-grow-1">
         <aside class="admin-sidebar">
@@ -17,3 +26,44 @@
         </main>
     </div>
 </div>
+
+@code
+{
+    private ElementReference _shell;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // Re-render the layout (and with it FluentDesignTheme) whenever the theme
+        // preference changes — same wiring as the public frontend layout.
+        ThemeService.OnThemeChanged += HandleThemeChanged;
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnThemeChanged -= HandleThemeChanged;
+    }
+
+    private void HandleThemeChanged()
+    {
+        StateHasChanged();
+    }
+
+    private Task HandleThemeModeChanged(DesignThemeModes mode)
+    {
+        ThemeService.SynchronizeFromDesignTheme(mode);
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (firstRender)
+        {
+            // Same body font as the public frontend (Source Sans 3).
+            await BodyFont.SetValueFor(_shell, "Source Sans 3");
+        }
+    }
+}

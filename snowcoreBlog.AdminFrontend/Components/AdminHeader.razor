@@ -1,50 +1,60 @@
+@using Microsoft.FluentUI.AspNetCore.Components.DesignTokens
 @using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons
 
 @inject IApizrManager<IAdminsApi> AdminsAdmin
 @inject NavigationManager Navigation
+@inject DesignUnit DesignUnit
+@inject AccentBaseColor AccentBaseColor
 
-<header class="admin-header">
-    <div class="admin-header-inner d-flex align-items-center gap-3">
-        <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="10" VerticalAlignment="VerticalAlignment.Center">
-            <FluentIcon Value="@(new Icons.Color.Size28.CodeBlock())" Class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo(""))" />
-            <FluentStack Orientation="Orientation.Vertical" VerticalGap="0" Class="cursor-pointer" @onclick="@(() => Navigation.NavigateTo(""))">
-                <span class="admin-header-title">snowcore's Blog</span>
+@* Header chrome mirrors the public frontend's GeneralHeader component: a
+   rounded-0 FluentCard with the brand icon + title on the left and the
+   theme switcher plus identity/sign-in cluster on the right, tinted with
+   the same design tokens (card sizing + purple accent). *@
+<div>
+    <FluentCard Class="rounded-0" @ref="_root">
+        <FluentStack Orientation="Orientation.Horizontal" Class="d-flex align-items-center w-100" HorizontalGap="10">
+            <FluentIcon Value="@(new Icons.Color.Size28.CodeBlock())" Class="cursor-pointer" @onclick="@(() => HeaderItemNavigateTo(string.Empty))" />
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="0" Class="cursor-pointer" @onclick="@(() => HeaderItemNavigateTo(string.Empty))">
+                <FluentLabel Class="mb-0">snowcore's Blog</FluentLabel>
                 <span class="admin-header-subtitle">Admin Portal</span>
             </FluentStack>
-        </FluentStack>
-
-        <FluentSpacer />
-
-        @if (_me is not default(AdminDto))
-        {
-            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" VerticalAlignment="VerticalAlignment.Center" Class="admin-header-identity">
+            <FluentSpacer />
+            <FluentDivider Class="ms-2" Style="height: 16px;" Orientation="Orientation.Vertical" Role="DividerRole.Presentation" />
+            <ThemeSwitcher />
+            @if (_me is not default(AdminDto))
+            {
                 <span class="admin-identity-email d-block text-truncate" title="@_me.Email">@_me.Email</span>
                 <FluentButton Id="admin-user-menu-button"
-                              IconStart="@(new Icons.Regular.Size20.PersonCircle())"
+                              IconEnd="@(new Icons.Regular.Size20.Person())"
                               Appearance="Appearance.Lightweight"
-                              @onclick="ToggleMenu" />
-                <FluentMenu @bind-Open="_menuOpen" Anchor="admin-user-menu-button">
+                              @onclick="ToggleMenu">
+                    @(_me.NickName is { Length: > 0 } nickname ? nickname : _me.Email)
+                </FluentButton>
+                <FluentMenu @bind-Open="_menuOpen" Anchor="admin-user-menu-button" VerticalInset="false">
                     <FluentMenuItem Disabled>
-                        <FluentIcon Value="@(new Icons.Regular.Size20.Person())" Slot="start" />
-                        @(_me.NickName is { Length: > 0 } n ? n : _me.Email)
+                        <FluentIcon Value="@(new Icons.Regular.Size20.PersonCircle())" Slot="start" />
+                        @_me.Email
                     </FluentMenuItem>
                     <FluentDivider Class="w-100 my-1" Role="DividerRole.Presentation" />
                     <FluentMenuItem @onclick="HandleSignOut">
                         <FluentIcon Value="@(new Icons.Regular.Size20.SignOut())" Slot="start" />
-                        Sign out
+                        Sign Out
                     </FluentMenuItem>
                 </FluentMenu>
-            </FluentStack>
-        }
-        else
-        {
-            <FluentAnchor Href="login" Appearance="Appearance.Accent" IconStart="@(new Icons.Regular.Size20.Person())">Sign in</FluentAnchor>
-        }
-    </div>
-</header>
+            }
+            else
+            {
+                <FluentButton Appearance="Appearance.Accent" @onclick="@(() => HeaderItemNavigateTo("login"))">
+                    Sign In
+                </FluentButton>
+            }
+        </FluentStack>
+    </FluentCard>
+</div>
 
 @code
 {
+    private FluentCard _root = default!;
     private AdminDto? _me;
     private bool _menuOpen;
 
@@ -52,6 +62,19 @@
     {
         _ = RefreshIdentityAsync();
         Navigation.LocationChanged += async (_, _) => await RefreshIdentityAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (firstRender)
+        {
+            // Same design-token chrome as the public frontend's GeneralHeader:
+            // Fluent card sizing and the brand purple accent scoped to the header.
+            await DesignUnit.SetValueFor(_root.Element, 2);
+            await AccentBaseColor.SetValueFor(_root.Element, "#8853CA".ToSwatch());
+        }
     }
 
     private async Task RefreshIdentityAsync()
@@ -63,6 +86,11 @@
             _me = me;
             await InvokeAsync(StateHasChanged);
         }
+    }
+
+    private void HeaderItemNavigateTo(string url)
+    {
+        Navigation.NavigateTo(url);
     }
 
     private void ToggleMenu() => _menuOpen = !_menuOpen;

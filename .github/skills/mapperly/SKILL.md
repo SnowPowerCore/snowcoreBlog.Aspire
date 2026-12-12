@@ -23,7 +23,7 @@ Use this skill to create or modify object mappings between entities and DTOs.
 
 - Manual one-off field picking inside a lambda where Mapperly already generates
   the type mapping — extend the mapper instead (see Rule 1)
-- JSON (de)serialization concerns — those are `CoreSerializationContext` +
+- JSON (de)serialization concerns — those are `<Service>SerializationContext` +
   `ToApiResponse`/`ToData` territory, not mappers
 
 ## Background
@@ -87,11 +87,28 @@ shape, rebuild the owning project and fix mapping compile errors (missing
 member, nullability). Generated code does not silently drift, but stale local
 builds can mislead: rebuild before diagnosing.
 
+## Rule 4 — the PackageReference must keep the analyzer-only shape
+
+The generator ships as an ANALYZER — the reference must exclude the runtime
+asset exactly like every consuming csproj does:
+
+```xml
+<PackageReference Include="Riok.Mapperly">
+  <ExcludeAssets>runtime</ExcludeAssets>
+  <PrivateAssets>all</PrivateAssets>
+  <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+</PackageReference>
+```
+
+A plain reference (or `IncludeAssets="runtime"`) breaks source generation —
+CS0246 on Riok types / CS8795 (partial method has no implementation) in the
+generated mappers.
+
 ## Red Flags
 
 - Hand-written `new Dto { A = e.A, B = e.B, ... }` bodies in steps/endpoints
   where a `[Mapper]` type exists or belongs.
-- Mapping logic inside `CoreSerializationContext`-registered DTO constructors.
+- Mapping logic inside DTO constructors that the serialization context registers.
 - Non-partial mapper classes or non-partial methods (generator cannot emit).
 - Entity ↔ DTO cycles without `[MapperIgnoreTarget]`/`[MapperIgnoreSource]` guidance.
 

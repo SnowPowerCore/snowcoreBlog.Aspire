@@ -74,6 +74,7 @@ var descriptor = new SecurityTokenDescriptor
         new Claim(AdminClaimConstants.AdminUserIdClaimKey, admin.Id.ToString()),  // "AdminUserId"
         new Claim(AdminClaimConstants.AdminEmailClaimKey, admin.Email),           // "AdminEmail"
         new Claim(AdminClaimConstants.AdminAccountClaimKey, AdminClaimConstants.AdminAccountClaimValue), // adminAccount=true
+        new Claim(JwtRegisteredClaimNames.Jti, tokenId),                          // random revocation id
     ]),
 };
 var token = new JsonWebTokenHandler().CreateToken(descriptor);
@@ -81,10 +82,28 @@ var token = new JsonWebTokenHandler().CreateToken(descriptor);
 //         HttpOnly, Secure, SameSite=Lax
 ```
 
+The issuer method is async — `IssueAndSetCookieAsync(admin, ct)` — because it
+ALSO registers the jti in `TokenRevocationRegistry` (Redis; only the random id
+and expiry are stored, never token material) so the token can be revoked
+before expiry (see the `auth-and-token-rules` rule).
+
 Claims live in `AdminsManagement/Constants/AdminClaimConstants.cs`; issuer in
 `AdminSecurityConstants.cs`; key binding in
 `CoreServicesConfigurationExtensions.cs` (throws when `Security:Signing:Admin:SigningKey`
-is missing). Logout (`AdminLogoutEndpoint`, direct-injection) just clears the cookie.
+is missing). Logout (`AdminLogoutEndpoint`, direct-injection) clears the cookie
+AND revokes the live access token's jti (parsed from the cookie without
+validating it — the gateway already validated it on the way in).
+
+### Managed-token endpoints (revocation tooling)
+
+`Endpoints/Tokens/` (all `Claims(adminAccount)`, guarded further by the
+anonymous `/api/admins/**` YARP catch-all + in-endpoint claims): `GET
+admin/tokens` (page/pageSize/kind/userId filters over live tokens),
+`POST admin/tokens/revoke` (single `{tokenId}`) and `POST
+admin/tokens/revoke-user` (`{kind, userId}` — the reader kind also deletes the
+refresh record + lock + pointer so the browser cannot silently re-login).
+Portal surface: `IAdminsApi` GetTokens/RevokeToken/RevokeUserTokens +
+`Components/Pages/Tokens.razor`.
 
 ## Step 4 — Invites
 
@@ -139,11 +158,14 @@ Set-Cookie → browser response) — see the `admin-portal-page-author` skill.
 - Making invites re-usable (`AcceptedAtUtc` must gate `IsUsable`).
 - Forgetting the IAM existence check on confirm (deleted identities must not
   mint sessions).
+- Admin token issuance without a jti, or logout that only clears the cookie
+  (the access token would live on until expiry).
 
 ## Reference implementations
 
 - Link/confirm endpoints: `snowcoreBlog.Backend/BusinessServices/AdminsManagement/Endpoints/Auth/`
 - Issuer + token utils: `.../AdminsManagement/Services/AdminTokenPairIssuer.cs`, `AdminTokenUtilities.cs`
+- Managed-token endpoints: `.../AdminsManagement/Endpoints/Tokens/`; revocation registry `.../Shared/Shared.Core/Tokens/TokenRevocationRegistry.cs`
 - Entities + index: `.../Shared/AdminsManagement.Core/Entities/Admin/`, `.../AdminsManagement/Extensions/Startup/MartenConfigurationExtensions.cs`
 - Bootstrap: `.../AdminsManagement/Services/AdminsApplicationLaunchService.cs`; IAM consumer `.../Shared/Services/IAM/Features/Admin/InviteAndCreateAdminConsumer.cs`
 - Portal: `snowcoreBlog.AdminFrontend/Components/Pages/Login.razor`, `InviteAccept.razor`

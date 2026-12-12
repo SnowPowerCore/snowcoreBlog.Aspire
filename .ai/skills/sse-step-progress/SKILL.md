@@ -34,8 +34,8 @@ steps no-op when absent), and `SendStepProgressStreamAsync` which runs the
 process concurrently, streams `StepProgressEvent` frames (`step-progress`), and
 terminates with ONE `StepProgressFinalEvent` (`final-result`) carrying the
 `ApiResponse` + status code. Contracts live in PublicApi
-`Utilities/Sse/` (mirrored ×3) with `[JsonSerializable]` entries in
-`CoreSerializationContext`. No manual flush calls — FastEndpoints flushes.
+`Utilities/Sse/` (mirrored ×3) with `[JsonSerializable]` entries in each
+service's `<Service>SerializationContext`. No manual flush calls — FastEndpoints flushes.
 
 ## Step 1 — Endpoint (backend)
 

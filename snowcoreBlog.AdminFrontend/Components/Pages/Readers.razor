@@ -45,17 +45,43 @@
                 <td class="admin-monospace">@current.UserId</td>
                 <td class="admin-monospace">@current.Id</td>
                 <td class="col-actions">
-                    @if (_confirmDeleteId == current.Id)
+                    @if (_editingId == current.Id)
+                    {
+                        <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = SaveProfileAsync())" Enabled="@(!_savingProfile)">Save</FluentButton>
+                        <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _editingId = null)">Cancel</FluentButton>
+                    }
+                    else if (_confirmDeleteId == current.Id)
                     {
                         <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = DeleteAsync(current.Id))">Confirm delete</FluentButton>
                         <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _confirmDeleteId = null)">Cancel</FluentButton>
                     }
                     else
                     {
+                        <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _ = BeginEditAsync(current.Id))">Profile…</FluentButton>
                         <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _confirmDeleteId = current.Id)">Delete…</FluentButton>
                     }
                 </td>
             </tr>
+            if (_editingId == current.Id)
+            {
+                <tr>
+                    <td colspan="4" class="bg-body-tertiary">
+                        <div class="p-2 d-flex flex-column gap-2" style="max-width: 640px;">
+                            <h6 class="mb-1">Edit profile — @current.NickName</h6>
+                            <span class="text-body-secondary" style="font-size: 0.8rem;">Admin edits bypass the once-per-month nickname cooldown. The avatar stays unchanged (editors upload avatars through the Documents surface).</span>
+                            <FluentTextField Label="Nickname (3-30 characters)" @bind-Value="_editNickName" />
+                            <FluentTextField Label="First name" @bind-Value="_editFirstName" />
+                            <FluentTextField Label="Last name" @bind-Value="_editLastName" />
+                            <FluentTextField Label="Phone number (optional)" @bind-Value="_editPhoneNumber" />
+                            <FluentTextArea Label="Bio (up to 1000 characters)" @bind-Value="_editBio" Resize="TextAreaResize.Vertical" Rows="3" />
+                            @if (_savingProfile)
+                            {
+                                <FluentProgressRing Style="width: 24px; height: 24px;" />
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
         }
         @if (!_loading && _items.Count == 0)
         {
@@ -80,6 +106,16 @@
     private bool _loading;
     private int _page = 1;
     private Guid? _confirmDeleteId;
+
+    // Inline profile editor state (one row at a time).
+    private Guid? _editingId;
+    private bool _savingProfile;
+    private string _editNickName = string.Empty;
+    private string _editFirstName = string.Empty;
+    private string _editLastName = string.Empty;
+    private string _editBio = string.Empty;
+    private string _editPhoneNumber = string.Empty;
+    private Guid _editAvatarDocumentId;
 
     protected override void OnInitialized() => _ = LoadAsync(1);
 
@@ -117,6 +153,64 @@
         {
             _errors = errors;
         }
+        await LoadAsync(_page);
+    }
+
+    private async Task BeginEditAsync(Guid id)
+    {
+        _confirmDeleteId = null;
+        _editingId = null;
+        using var response = await ReadersAdmin.ExecuteAsync((options, api) => api.GetProfile(id, options));
+        var data = response.ToData<ReaderProfileDto>(out var errors);
+        if (data is not default(ReaderProfileDto))
+        {
+            _editingId = id;
+            _editNickName = data.NickName;
+            _editFirstName = data.FirstName;
+            _editLastName = data.LastName;
+            _editBio = data.Bio;
+            _editPhoneNumber = data.PhoneNumber;
+            _editAvatarDocumentId = data.AvatarDocumentId;
+        }
+        else
+        {
+            _errors = errors;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        if (_editingId is not { } id)
+        {
+            return;
+        }
+
+        _savingProfile = true;
+        _errors = [];
+        await InvokeAsync(StateHasChanged);
+
+        using var response = await ReadersAdmin.ExecuteAsync((options, api) => api.UpdateProfile(id, new UpdateReaderProfileDto
+        {
+            NickName = _editNickName.Trim(),
+            FirstName = _editFirstName.Trim(),
+            LastName = _editLastName.Trim(),
+            Bio = _editBio.Trim(),
+            PhoneNumber = _editPhoneNumber.Trim(),
+            AvatarDocumentId = _editAvatarDocumentId
+        }, options));
+
+        var data = response.ToData<ReaderProfileDto>(out var errors);
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+        }
+        else
+        {
+            _editingId = null;
+        }
+
+        _savingProfile = false;
         await LoadAsync(_page);
     }
 }

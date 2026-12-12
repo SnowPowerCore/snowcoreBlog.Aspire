@@ -69,6 +69,23 @@ same mechanism as the Altcha captcha processor). Storage documents register via
    `IReplayAuthenticationProvider` re-auth (ReadersManagement: refresh-token
    rotation; rejection ⇒ Failed + manual).
 
+Two silent-failure gotchas that each cost a debug cycle:
+
+- **`Tags()` is the only behavioral tag mechanism**:
+  `EndpointDefinition.EndpointTags` is populated ONLY by FastEndpoints
+  `Tags(...)` — `Description(b => b.WithTags(...))` feeds Swagger operation
+  tags exclusively and is INVISIBLE to the configurator. Moving the persist
+  tag into `WithTags` silently disables processor attachment. Endpoints keep
+  both: `Tags` = behavior, `WithTags` = docs.
+- **Sequential Marten `session.Patch(filter)` calls on the SAME row run as
+  sequential UPDATEs**: an earlier patch that changes a filter field (e.g.
+  `Status` → Processing) makes later patches' WHERE clauses stop matching and
+  their `Set`s silently skip. Takeover must be ONE chained
+  `Patch(filter).Set(...).Set(...)...` per branch (single UPDATE), and lease
+  windows are never verified by timestamp equality (Postgres timestamptz
+  truncates sub-µs) — the lease is verified by re-reading the ownership
+  token.
+
 ## Wiring a new service (checklist)
 
 1. `AddMarten(options => { ...; options.AddPersistRequestDocuments(); })`.

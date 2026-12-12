@@ -4,7 +4,7 @@ description: >-
   How-to for Marten persistence in snowcoreBlog backend services: IRepository<T>
   contract, BaseMartenRepository<TEntity> inheritance, interface/implementation
   placement, DI registration, AddMartenConfiguration (document registration,
-  CoreSerializationContext serializer, soft delete, lightweight sessions),
+  per-service serialization context, soft delete, lightweight sessions),
   compiled queries, and entity placement. Use when adding or changing data
   access in any backend service.
 scope: project
@@ -86,13 +86,20 @@ services.AddMarten(options =>
                                             // PersistedRequestEntity + RequestCheckpointEntity
                                             // (claims + step checkpoints, unique idempotency-key index)
 
-    _serializer.UseTypeInfoResolver(CoreSerializationContext.Default);   // static STJ metadata
+    _serializer.UseTypeInfoResolver(ReadersManagementSerializationContext.Default);  // per-service ctx
     options.Serializer(_serializer);
     options.Policies.AllDocumentsSoftDeleted();
 })
     .UseLightweightSessions()
     .UseNpgsqlDataSource();
 ```
+
+Register documents in exactly ONE `AddMarten(...)` lambda per service: a
+second `services.AddMarten(...)` (e.g. from a compiled-queries extension)
+builds a fresh `StoreOptions` with the DEFAULT serializer, and last-wins DI
+resolves that store — the failure surfaces later as a reflection-disabled
+serialization exception, not a connection error. Register compiled queries
+inside the SAME lambda (IAM does this correctly).
 
 Schema customization (unique indexes, FKs, per-document soft delete) chains into
 the same `options.Schema.For<T>()` builder — see AdminsManagement's
@@ -118,8 +125,9 @@ references only the `Shared/Shared.Core` kernel and owns its entities/events:
 `Shared/Stripe.Core/`, and so on. **IAM entities live in
 `Shared/IAM.Core/Entities/`** (`ApplicationUserEntity`, `Fido2DevicePublicKeyEntity`,
 ...). Service-only documents stay in the service. Every entity consumed by the
-serializer needs a `[JsonSerializable]` entry in `CoreSerializationContext` — an
-unregistered entity fails at runtime, not compile time.
+serializer needs a `[JsonSerializable]` entry in the service's own
+`<Service>SerializationContext` — an unregistered entity fails at runtime, not
+compile time.
 
 ## Rule 5 — Queries: compiled queries over inline filters
 
@@ -138,6 +146,15 @@ express the lookup.
 - New `RegisterDocumentType` missing while a step persists that entity.
 - Hardcoded SQL / `FilterDefinition` strings where a compiled query provider exists.
 - Forgetting soft delete: removed documents remain (tombstoned) — uniqueness checks must filter active state.
+- Adding a `required` member to an already-persisted entity — STJ honors `required`
+  unconditionally (no opt-out), so every EXISTING document stops deserializing
+  (`JSON deserialization ... was missing required properties`). Dev recovery is
+  delete + reseed via the service's `IApplicationLaunchService` — never SQL-backfill
+  a cross-service id (e.g. `IamUserId`) with a fabricated GUID: the IAM identity may
+  not exist, and login steps require it to. Clear stale single-use token documents
+  in the same pass (they would log in against the NEW identity).
+- A second `services.AddMarten(...)` call in the same service (last-wins DI resolves
+  a default-serializer store).
 
 ## Reference implementations
 

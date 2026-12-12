@@ -23,5 +23,12 @@
     "chat.agentSkillsLocations": {
         "~/.claude/skills": false,
         ".claude/skills": false
-    }
+    },
+    "csharp-dev-tools.solutionViewer.selectedWorkspaceSolutions": [
+        "snowcoreBlog.Aspire.slnx"
+    ],
+    "dotnet.defaultSolution": "snowcoreBlog.Aspire.slnx",
+    "dotrush.roslyn.projectOrSolutionFiles": [
+        "e:\\Repos\\snowcoreBlog\\snowcoreBlog.Aspire\\snowcoreBlog.Aspire.slnx"
+    ]
 }

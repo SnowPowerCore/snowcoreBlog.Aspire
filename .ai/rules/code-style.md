@@ -109,6 +109,25 @@ if (invite is default(AdminInviteEntity) || !invite.IsUsable) { }
 **Scope**: reference types only. The compiler rejects `default(T)` constant patterns for
 value types and `Nullable<T>` (CS9135) — those need their own checks.
 
+**`default` literal inside a conditional with a value-type branch**: for
+REFERENCE types `condition ? default : someRef` is fine — the conditional's
+natural type is the reference type and `default` = `null`. The trap bites when
+the OTHER branch is a value type: the natural type becomes that value type, so
+`default` binds to its default (`0` for `int`) and the null branch is
+unreachable. Write `null` explicitly in that case; this exact trap shipped in
+ApiAccessRestrictions and UrlShortener nullable-int status handling.
+
+```csharp
+// Fine - reference types: default is null, natural type = string
+Name = isSet ? default : name;
+
+// Incorrect - status is int, so default binds to int 0, never null
+Status = isAllowed ? default : status;
+
+// Correct - explicit null for a nullable target
+Status = isAllowed ? null : status;
+```
+
 **Apply while writing code, not in a later pass**: no analyzer flags a plain typed
 `x == null` (a `==` operator may be custom), and `IDE0041`'s code fixer rewrites to the
 bare `is null` form — if you accept such a fix, change it to `is default(T)`. The only

@@ -103,15 +103,29 @@ are not implicit usings (fully qualify).
 
 ## Step 4 — Auth pages (token in the query)
 
-`Login.razor` (`@inject IApizrManager<IAdminsApi>`): `OnInitialized` reads
-`?token=` — present → confirm mode calls the login-confirm API and sets
-`_signedIn`; absent → email form calling `api.RequestLoginLink(...)`
-("single-use sign-in link is on its way" info bar). `InviteAccept.razor`
-handles `/invite?token=` via `invites/resolve` + accept. Page access is gated
-by `RequireAdminSignInMiddleware`: any document request without the
-admin cookie redirects to `/login`; API-level 401/403 responses still surface
-through the `AdminApiErrors.IsUnauthorizedOrForbidden` hint (e.g. cookie
-expiring while a circuit stays open on one page).
+`Login.razor` (`@inject IApizrManager<IAdminsApi>`): `OnInitializedAsync` reads
+`?token=` — present → confirm runs ONLY in the static-SSR pass (cascading
+`HttpContext` non-null), awaited: the single-use token is consumed exactly
+once and the gateway Set-Cookie lands on the still-open prerender response
+(circuits have NO live response — confirming from the circuit loses the
+cookie and races the token); success → `Navigation.NavigateTo("/",
+forceLoad: true)` 302s to the dashboard with the fresh cookie; failure →
+falls back to the email form calling `api.RequestLoginLink(...)` ("single-use
+sign-in link is on its way" info bar). `InviteAccept.razor` handles
+`/invite?token=` via `invites/resolve` + accept. Page access is gated
+in TWO layers: (1) `RequireAdminSignInMiddleware` — any document request
+without the admin cookie redirects to `/login`; (2) the Blazor auth pipeline
+— `_Imports.razor` applies a global `@attribute [Authorize]`, `Login.razor` /
+`InviteAccept.razor` opt out with `[AllowAnonymous]`, `Routes.razor` renders
+`AuthorizeRouteView` whose `NotAuthorized` fragment is `<RedirectToLogin />`,
+and `AdminAuthenticationStateProvider` decodes the admin cookie JWT (claims
+read WITHOUT signature validation — the gateway AdminScheme enforces the
+signature) checking `adminAccount=true` + `exp`, so an EXPIRED cookie can no
+longer navigate around the portal (cookie presence alone is not enough).
+New pages need no auth wiring — the global `[Authorize]` covers them.
+API-level 401/403 responses still surface through the
+`AdminApiErrors.IsUnauthorizedOrForbidden` hint (e.g. cookie expiring while a
+circuit stays open on one page).
 
 ## Red Flags
 
@@ -124,6 +138,9 @@ expiring while a circuit stays open on one page).
 - A "reachable without auth" admin endpoint — backend must enforce
   `Claims(adminAccount)`; the YARP catch-alls are anonymous by design.
 - Hand-rolling `HttpClient` instead of the registered manager.
+- Replacing a stub `.razor` page's body without including its original `@page`
+  line in the replaced text — the leftover route line + the new one produce
+  duplicate routes and `AmbiguousMatchException` on every portal page.
 
 ## Reference implementations
 
@@ -131,5 +148,7 @@ expiring while a circuit stays open on one page).
 - Manager wiring: `snowcoreBlog.AdminFrontend/Extensions/AdminDataClientCollectionExtensions.cs`
 - Cookie handler: `snowcoreBlog.AdminFrontend/Handlers/AdminCookiesPropagationHandler.cs`
 - Sign-in gate: `snowcoreBlog.AdminFrontend/Middleware/RequireAdminSignInMiddleware.cs` (mirrors `AuthCookieConstants` literals by hand)
+- Nav gate: `snowcoreBlog.AdminFrontend/Services/AdminAuthenticationStateProvider.cs`, `.../Components/Routes.razor`, `.../Components/RedirectToLogin.razor`, global `@attribute [Authorize]` in `.../Components/_Imports.razor`
 - Token pages: `.../Components/Pages/Login.razor`, `.../Components/Pages/InviteAccept.razor`
 - Backend guard example: `snowcoreBlog.Backend/BusinessServices/AdminsManagement/Endpoints/Admins/SearchAdminAccountsEndpoint.cs`
+- Managed tokens page: `snowcoreBlog.AdminFrontend/Components/Pages/Tokens.razor` (paged live-token table + revoke actions; `IAdminsApi` GetTokens/RevokeToken/RevokeUserTokens)

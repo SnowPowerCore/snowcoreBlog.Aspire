@@ -99,7 +99,17 @@ private async Task LoadArticlesAsync()
 
 `ToData<T>` (in `snowcoreBlog.Universal/PublicApi/Extensions/ApizrResponseExtensions.cs`,
 each mirror) returns `default` and fills `errors` on failure — surface `errors`
-in the page (e.g. `FluentMessageBar Intent="MessageIntent.Error"`).
+in the page (e.g. `FluentMessageBar Intent="MessageIntent.Error"`). Its default
+`JsonSerializerOptions` only set `PropertyNameCaseInsensitive` +
+`AllowReadingFromString` — there is **no `JsonStringEnumConverter`**, so DTOs
+whose enums serialize as strings need the options passed explicitly
+(`ToData<T>(out var errors, jsonOptions)` with the manager-side options);
+otherwise deserialization throws on enum members.
+
+`ExecuteAsync` request lambdas are EXPRESSION trees — two compiler constraints
+apply: no `is`-patterns inside the lambda (CS8122; precompute enum casts and
+null checks before it), and drop `static` when the lambda captures locals like
+the cancellation token (CS8820).
 
 Mutating endpoints carry an antiforgery header — the generated interface declares
 it explicitly (`[Header("RequestVerificationToken")] string requestVerificationToken`);

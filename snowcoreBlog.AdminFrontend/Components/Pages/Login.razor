@@ -1,4 +1,5 @@
 @page "/login"
+@attribute [AllowAnonymous]
 
 @inject IApizrManager<IAdminsApi> AdminsAdmin
 @inject NavigationManager Navigation
@@ -73,7 +74,10 @@ else
     private bool _infoSent;
     private AdminDto? _signedIn;
 
-    protected override void OnInitialized()
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
     {
         var query = new Uri(Navigation.Uri).Query.TrimStart('?');
         var token = query
@@ -81,10 +85,44 @@ else
             .Select(static pair => pair.Split('=', 2))
             .FirstOrDefault(static pair => pair.Length == 2 && pair[0] == "token")?[1];
 
-        if (!string.IsNullOrWhiteSpace(token))
+        if (string.IsNullOrWhiteSpace(token))
         {
-            _confirmMode = true;
-            _ = ConfirmAsync(token);
+            return;
+        }
+
+        _confirmMode = true;
+
+        // The token is single-use and the gateway Set-Cookie only reaches the
+        // browser while the prerender HTTP response is still open (circuits
+        // have no live response to append headers to) — confirm ONLY in the
+        // static-SSR pass, awaited. HttpContext is null in the interactive
+        // circuit that re-runs this lifecycle afterwards.
+        if (HttpContext is not default(HttpContext))
+        {
+            try
+            {
+                await ConfirmAsync(token);
+            }
+            catch (Exception)
+            {
+                _errors = ["The sign-in link could not be confirmed. Request a new link below."];
+            }
+
+            if (_signedIn is not default(AdminDto))
+            {
+                Navigation.NavigateTo(Navigation.BaseUri, forceLoad: true);
+            }
+
+            // Failed — fall back to the request-a-link form.
+            _confirmMode = false;
+        }
+        else
+        {
+            // Circuit pass: the prerender pass either redirected on success or
+            // rendered the failure state — park on the request-a-link form
+            // instead of a dead "confirming…" state.
+            _confirmMode = false;
+            _errors = ["The sign-in link is invalid, expired or was already used. Request a new link below."];
         }
     }
 
@@ -117,18 +155,15 @@ else
     private async Task ConfirmAsync(string token)
     {
         _resolving = true;
-        _errors = [];
-        await InvokeAsync(StateHasChanged);
 
         using var response = await AdminsAdmin.ExecuteAsync((options, api) =>
             api.ConfirmLogin(new ConfirmAdminLoginDto { Token = token }, options));
         _signedIn = response.ToData<AdminDto>(out var errors);
-        if (_signedIn is not default(AdminDto))
+        if (_signedIn is default(AdminDto))
         {
             _errors = errors;
         }
 
         _resolving = false;
-        await InvokeAsync(StateHasChanged);
     }
 }

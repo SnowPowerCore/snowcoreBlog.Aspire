@@ -45,17 +45,39 @@
                 <td class="admin-monospace">@current.UserId</td>
                 <td class="admin-monospace">@current.Id</td>
                 <td class="col-actions">
-                    @if (_confirmDeleteId == current.Id)
+                    @if (_editingId == current.Id)
+                    {
+                        <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = SaveDisplayNameAsync())" Enabled="@(!_savingDisplayName)">Save</FluentButton>
+                        <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _editingId = null)">Cancel</FluentButton>
+                    }
+                    else if (_confirmDeleteId == current.Id)
                     {
                         <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = DeleteAsync(current.Id))">Confirm delete</FluentButton>
                         <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _confirmDeleteId = null)">Cancel</FluentButton>
                     }
                     else
                     {
+                        <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _ = BeginEditAsync(current.Id))">Display name…</FluentButton>
                         <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _confirmDeleteId = current.Id)">Delete…</FluentButton>
                     }
                 </td>
             </tr>
+            if (_editingId == current.Id)
+            {
+                <tr>
+                    <td colspan="4" class="bg-body-tertiary">
+                        <div class="p-2 d-flex flex-column gap-2" style="max-width: 640px;">
+                            <h6 class="mb-1">Edit display name — @current.DisplayName</h6>
+                            <span class="text-body-secondary" style="font-size: 0.8rem;">Admin edits bypass the once-per-month display-name cooldown.</span>
+                            <FluentTextField Label="Display name (3-30 characters)" @bind-Value="_editDisplayName" />
+                            @if (_savingDisplayName)
+                            {
+                                <FluentProgressRing Style="width: 24px; height: 24px;" />
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
         }
         @if (!_loading && _items.Count == 0)
         {
@@ -80,6 +102,11 @@
     private bool _loading;
     private int _page = 1;
     private Guid? _confirmDeleteId;
+
+    // Inline display-name editor state (one row at a time).
+    private Guid? _editingId;
+    private bool _savingDisplayName;
+    private string _editDisplayName = string.Empty;
 
     protected override void OnInitialized() => _ = LoadAsync(1);
 
@@ -117,6 +144,54 @@
         {
             _errors = errors;
         }
+        await LoadAsync(_page);
+    }
+
+    private async Task BeginEditAsync(Guid id)
+    {
+        _confirmDeleteId = null;
+        _editingId = null;
+        using var response = await AuthorsAdmin.ExecuteAsync((options, api) => api.GetProfile(id, options));
+        var data = response.ToData<AuthorProfileDto>(out var errors);
+        if (data is not default(AuthorProfileDto))
+        {
+            _editingId = id;
+            _editDisplayName = data.DisplayName;
+        }
+        else
+        {
+            _errors = errors;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SaveDisplayNameAsync()
+    {
+        if (_editingId is not { } id)
+        {
+            return;
+        }
+
+        _savingDisplayName = true;
+        _errors = [];
+        await InvokeAsync(StateHasChanged);
+
+        using var response = await AuthorsAdmin.ExecuteAsync((options, api) => api.UpdateDisplayName(id, new UpdateAuthorDisplayNameDto
+        {
+            DisplayName = _editDisplayName.Trim()
+        }, options));
+
+        var data = response.ToData<AuthorProfileDto>(out var errors);
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+        }
+        else
+        {
+            _editingId = null;
+        }
+
+        _savingDisplayName = false;
         await LoadAsync(_page);
     }
 }

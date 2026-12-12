@@ -103,8 +103,9 @@ if (!response.Message.IsSuccess)
 ## Serialization
 
 Any DTO/`DataResult` flowing through STJ must have a
-`[JsonSerializable]` entry in `CoreSerializationContext`
-(`snowcoreBlog.Backend/Shared/Infrastructure/Context/CoreSerializationContext.cs`)
+`[JsonSerializable]` entry in the service's own
+`<Service>SerializationContext` (e.g.
+`snowcoreBlog.Backend/BusinessServices/ReadersManagement/Serialization/ReadersManagementSerializationContext.cs`)
 — the runtime has no reflection fallback.
 
 ## Reference implementations

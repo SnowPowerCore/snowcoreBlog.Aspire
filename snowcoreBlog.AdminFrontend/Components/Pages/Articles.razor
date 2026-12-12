@@ -12,6 +12,13 @@
 <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
     <FluentTextField @bind-Value="_search" Placeholder="Search title or slug…" Style="min-width: 260px;" />
     <FluentTextField @bind-Value="_tag" Placeholder="Filter by tag…" Style="min-width: 160px;" />
+    <FluentSelect @bind-Value="_reviewStatusFilter" TOption="string" Style="min-width: 180px;">
+        <FluentOption Value="">All review states</FluentOption>
+        <FluentOption Value="Draft">Draft</FluentOption>
+        <FluentOption Value="PendingReview">Pending review</FluentOption>
+        <FluentOption Value="Approved">Approved</FluentOption>
+        <FluentOption Value="Rejected">Rejected</FluentOption>
+    </FluentSelect>
     <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = LoadAsync(1))">Search</FluentButton>
     <FluentSpacer />
     @if (_loading)
@@ -37,6 +44,7 @@
             <th>Slug</th>
             <th>Category</th>
             <th>Tags</th>
+            <th>Review</th>
             <th>Status</th>
             <th>Published at (UTC)</th>
             <th class="col-actions">Actions</th>
@@ -52,6 +60,9 @@
                 <td>@(current.Category ?? "—")</td>
                 <td>@string.Join(", ", current.Tags)</td>
                 <td>
+                    <StatusBadge Text="@(ReviewStatusText(current.ReviewStatus))" Tone="@ReviewStatusTone(current.ReviewStatus)" />
+                </td>
+                <td>
                     @if (current.IsPublished)
                     {
                         <StatusBadge Text="Published" Tone="BadgeTone.Success" />
@@ -63,7 +74,23 @@
                 </td>
                 <td>@(current.PublishedAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
                 <td class="col-actions">
-                    @if (_confirmDeleteId == current.Id)
+                    @if (current.ReviewStatus == ArticleReviewStatusDto.PendingReview)
+                    {
+                        <FluentButton Appearance="Appearance.Accent" Disabled="@(_busyReviewId == current.Id)" OnClick="@(() => _ = DecideAsync(current, approve: true))">Approve</FluentButton>
+                        @if (_rejectCommentId == current.Id)
+                        {
+                            <div class="d-flex gap-1 align-items-center mt-1">
+                                <FluentTextField @bind-Value="_rejectComment" Placeholder="Rejection reason (required)" Style="min-width: 220px;" />
+                                <FluentButton Appearance="Appearance.Accent" Disabled="@(_busyReviewId == current.Id)" OnClick="@(() => _ = DecideAsync(current, approve: false))">Confirm</FluentButton>
+                                <FluentButton Appearance="Appearance.Neutral" Disabled="@(_busyReviewId == current.Id)" OnClick="@(() => _rejectCommentId = null)">Cancel</FluentButton>
+                            </div>
+                        }
+                        else
+                        {
+                            <FluentButton Appearance="Appearance.Neutral" Disabled="@(_busyReviewId == current.Id)" OnClick="@(() => { _rejectCommentId = current.Id; _rejectComment = string.Empty; })">Reject…</FluentButton>
+                        }
+                    }
+                    else if (_confirmDeleteId == current.Id)
                     {
                         <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = DeleteAsync(current.Id))">Confirm delete</FluentButton>
                         <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _confirmDeleteId = null)">Cancel</FluentButton>
@@ -80,7 +107,7 @@
         }
         @if (!_loading && _items.Count == 0)
         {
-            <tr><td colspan="7" class="text-center text-body-secondary py-4">No articles found.</td></tr>
+            <tr><td colspan="8" class="text-center text-body-secondary py-4">No articles found.</td></tr>
         }
     </tbody>
 </table>
@@ -97,6 +124,7 @@
         <FluentStack Orientation="Orientation.Vertical" HorizontalGap="8">
             <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" VerticalAlignment="VerticalAlignment.Center">
                 <FluentLabel Typo="Typography.H3">@_detail.Title</FluentLabel>
+                <StatusBadge Text="@(ReviewStatusText(_detail.ReviewStatus))" Tone="@ReviewStatusTone(_detail.ReviewStatus)" />
                 <StatusBadge Text="@(_detail.IsPublished ? $"Published {_detail.PublishedAt:yyyy-MM-dd HH:mm}" : "Draft")"
                     Tone="@(_detail.IsPublished ? BadgeTone.Success : BadgeTone.Neutral)" />
                 <FluentSpacer />
@@ -108,6 +136,18 @@
                 <FluentLabel>Tags: @string.Join(", ", _detail.Tags)</FluentLabel>
                 <FluentLabel>Snapshot: @_detail.SnapshotModifiedAt.ToString("yyyy-MM-dd HH:mm") UTC</FluentLabel>
             </FluentStack>
+            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="24">
+                <FluentLabel>Submitted: @(_detail.SubmittedForReviewAt?.ToString("yyyy-MM-dd HH:mm") ?? "—") UTC</FluentLabel>
+                <FluentLabel>Review comment: @(_detail.ReviewComment ?? "—")</FluentLabel>
+            </FluentStack>
+            @if (_detail.ReviewStatus == ArticleReviewStatusDto.PendingReview)
+            {
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" VerticalAlignment="VerticalAlignment.Center">
+                    <FluentButton Appearance="Appearance.Accent" Disabled="@_decidingDetail" OnClick="@(() => _ = DecideDetailAsync(approve: true))">Approve &amp; publish</FluentButton>
+                    <FluentTextField @bind-Value="_detailRejectComment" Placeholder="Rejection reason (required for reject)" Style="min-width: 260px;" />
+                    <FluentButton Appearance="Appearance.Neutral" Disabled="@_decidingDetail" OnClick="@(() => _ = DecideDetailAsync(approve: false))">Reject</FluentButton>
+                </FluentStack>
+            }
             @if (!string.IsNullOrWhiteSpace(_detail.Excerpt))
             {
                 <FluentLabel>@_detail.Excerpt</FluentLabel>
@@ -126,10 +166,16 @@
     private List<string> _errors = [];
     private string _search = string.Empty;
     private string _tag = string.Empty;
+    private string _reviewStatusFilter = string.Empty;
     private bool _loading;
     private int _page = 1;
     private Guid? _confirmDeleteId;
     private Guid? _selectedId;
+    private Guid? _rejectCommentId;
+    private Guid? _busyReviewId;
+    private string _rejectComment = string.Empty;
+    private string _detailRejectComment = string.Empty;
+    private bool _decidingDetail;
     private ArticleAdminDetailDto? _detail;
     private bool _detailPublished;
 
@@ -140,10 +186,11 @@
         _loading = true;
         _errors = [];
         _confirmDeleteId = null;
+        _rejectCommentId = null;
         StateHasChanged();
 
         using var response = await ArticlesAdmin.ExecuteAsync((options, api) =>
-            api.SearchArticles(page, _pageSize, _search, _tag, options));
+            api.SearchArticles(page, _pageSize, _search, _tag, string.IsNullOrWhiteSpace(_reviewStatusFilter) ? null : _reviewStatusFilter, options));
         var data = response.ToData<List<ArticleAdminDto>>(out var errors);
         if (data is not default(List<ArticleAdminDto>))
         {
@@ -170,12 +217,87 @@
             _selectedId = id;
             _detail = detail;
             _detailPublished = _detail.IsPublished;
+            _detailRejectComment = string.Empty;
         }
         else
         {
             _errors = errors;
         }
         await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task DecideAsync(ArticleAdminDto article, bool approve)
+    {
+        _errors = [];
+        if (!approve && string.IsNullOrWhiteSpace(_rejectComment))
+        {
+            _errors.Add("A comment is required when rejecting an article.");
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        _busyReviewId = article.Id;
+        StateHasChanged();
+
+        using var response = await ArticlesAdmin.ExecuteAsync((options, api) => api.SetReviewDecision(
+            article.Id,
+            new SetArticleReviewDecisionDto
+            {
+                Approve = approve,
+                Comment = approve ? null : _rejectComment.Trim()
+            },
+            options));
+        response.ToData<ArticleAdminDto>(out var errors);
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+        }
+
+        _busyReviewId = null;
+        _rejectCommentId = null;
+        _rejectComment = string.Empty;
+        await LoadAsync(_page);
+        if (_selectedId == article.Id)
+        {
+            await SelectAsync(article.Id);
+        }
+    }
+
+    private async Task DecideDetailAsync(bool approve)
+    {
+        if (_detail is default(ArticleAdminDetailDto))
+        {
+            return;
+        }
+
+        _errors = [];
+        if (!approve && string.IsNullOrWhiteSpace(_detailRejectComment))
+        {
+            _errors.Add("A comment is required when rejecting an article.");
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        _decidingDetail = true;
+        StateHasChanged();
+
+        using var response = await ArticlesAdmin.ExecuteAsync((options, api) => api.SetReviewDecision(
+            _detail.Id,
+            new SetArticleReviewDecisionDto
+            {
+                Approve = approve,
+                Comment = approve ? null : _detailRejectComment.Trim()
+            },
+            options));
+        response.ToData<ArticleAdminDto>(out var errors);
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+        }
+
+        _decidingDetail = false;
+        await LoadAsync(_page);
+        await SelectAsync(_detail.Id);
     }
 
     private async Task TogglePublicationAsync(ArticleAdminDto article)
@@ -232,4 +354,21 @@
         }
         await LoadAsync(_page);
     }
+
+    private static string ReviewStatusText(ArticleReviewStatusDto status) => status switch
+    {
+        ArticleReviewStatusDto.Draft => "Draft",
+        ArticleReviewStatusDto.PendingReview => "Pending review",
+        ArticleReviewStatusDto.Approved => "Approved",
+        ArticleReviewStatusDto.Rejected => "Rejected",
+        _ => "Draft"
+    };
+
+    private static BadgeTone ReviewStatusTone(ArticleReviewStatusDto status) => status switch
+    {
+        ArticleReviewStatusDto.PendingReview => BadgeTone.Warning,
+        ArticleReviewStatusDto.Approved => BadgeTone.Success,
+        ArticleReviewStatusDto.Rejected => BadgeTone.Danger,
+        _ => BadgeTone.Neutral
+    };
 }

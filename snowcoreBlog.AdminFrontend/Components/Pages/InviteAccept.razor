@@ -1,4 +1,5 @@
 @page "/invite"
+@attribute [AllowAnonymous]
 
 @inject IApizrManager<IAdminsApi> AdminsAdmin
 @inject NavigationManager Navigation
@@ -91,7 +92,7 @@ else
         using var response = await AdminsAdmin.ExecuteAsync((options, api) => api.AcceptInvite(
             new AcceptAdminInviteDto { Token = Token!, NickName = _nickName }, options));
         _accepted = response.ToData<AdminDto>(out var errors);
-        if (_accepted is not default(AdminDto))
+        if (_accepted is default(AdminDto))
         {
             _errors = errors;
         }

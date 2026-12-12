@@ -46,6 +46,14 @@
 
     <div class="admin-nav-section">
         <div class="admin-nav-section-title">Administration</div>
+        <a class="admin-nav-item @(IsActive("tokens") ? "active" : null)" href="@(Href("tokens"))">
+            <FluentIcon Value="@(new Icons.Regular.Size20.Key())" />
+            <span>Tokens</span>
+        </a>
+        <a class="admin-nav-item @(IsActive("my-profile") ? "active" : null)" href="@(Href("my-profile"))">
+            <FluentIcon Value="@(new Icons.Regular.Size20.Person())" />
+            <span>My Profile</span>
+        </a>
         <a class="admin-nav-item @(IsActive("admins") ? "active" : null)" href="@(Href("admins"))">
             <FluentIcon Value="@(new Icons.Regular.Size20.PersonSettings())" />
             <span>Admins</span>

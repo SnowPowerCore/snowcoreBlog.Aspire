@@ -1,6 +1,5 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.FluentUI.AspNetCore.Components;
+using snowcoreBlog.AdminFrontend.Services;
 
 namespace snowcoreBlog.AdminFrontend.Extensions;
 
@@ -14,6 +13,7 @@ public static class AdminClientServiceCollectionExtensions
     public static IServiceCollection AddAdminClient(this IServiceCollection serviceCollection, IConfiguration configuration)
     {
         serviceCollection.AddFluentUIComponents();
+        serviceCollection.AddScoped<ThemeService>();
         return serviceCollection;
     }
 }

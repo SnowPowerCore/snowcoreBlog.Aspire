@@ -48,6 +48,22 @@ public interface INickNameAvailabilityService : IComputeService
 }
 ```
 
+The DTO returned by compute methods must be MemoryPack-serializable:
+
+```csharp
+using MemoryPack;
+
+[MemoryPackable]
+public partial record NickNameAvailability(...);
+```
+
+Fusion RPC serializes payloads with MemoryPack — the MemoryPack SOURCE
+GENERATOR is not transitive, so each PublicApi mirror needs the direct
+`MemoryPack` PackageReference (CPM) and the returned DTO needs
+`[MemoryPackable]` in every copy; a missing formatter throws
+`MemoryPackSerializationException` when the first RPC response is serialized.
+Restart BOTH backend and frontend after touching these.
+
 ## Step 2 — Backend implementation + invalidation
 
 ```csharp
@@ -105,6 +121,19 @@ compute invalidates — this is why `fusion.AddBlazor()` is mandatory. See
 Note the repo-wide ConfigureAwait.Fody weaving: any manual `StateHasChanged`
 after `await` needs `await InvokeAsync(StateHasChanged)`.
 
+Debounced inputs follow the nickname-indicator pattern:
+
+- There is NO mid-compute state push — `ComputedState<T>.Value` is get-only.
+  A pending indicator ("Checking...") is DERIVED at render time
+  (`Candidate != _computedCandidate`), never stored.
+- Debounce (400 ms, CTS last-writer-wins) in `OnParametersSetAsync`, then
+  `State.Recompute()`. Set options to `UseAllRenderPoints` ONLY — the default
+  `RecomputeStateOnParameterChange` would recompute per keystroke and defeat
+  the debounce.
+- Render guards: `Snapshot.IsInitial` → idle; `State.HasError` + new candidate
+  → idle (fail soft); `State.HasError` + matching candidate →
+  `LastNonErrorValue` (`State.Value` THROWS on an errored computed).
+
 ## Red Flags
 
 - A second module calling `AddWebSocketClient` without checking what the
@@ -112,6 +141,8 @@ after `await` needs `await InvokeAsync(StateHasChanged)`.
 - `[ComputeMethod]` without `virtual`, or invalidation that CALLS the method
   outside `Invalidation.Begin()` (that EXECUTES it).
 - Fusion contract added to one PublicApi mirror only.
+- Compute-result DTO without `[MemoryPackable]` (first RPC response throws
+  `MemoryPackSerializationException`).
 - `AddBlazor()` forgotten on a frontend that uses `ComputedStateComponent`
   (CircuitHub resolution failure).
 - Hardcoding the websocket URL instead of the module's gateway-url constant.

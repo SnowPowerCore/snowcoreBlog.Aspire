@@ -1,5 +1,5 @@
 using Apizr;
-using Microsoft.Extensions.DependencyInjection;
+using Apizr.Configuring;
 using snowcoreBlog.AdminFrontend.Handlers;
 using snowcoreBlog.AdminFrontend.Services.AdminApi.Api;
 
@@ -35,8 +35,14 @@ public static class AdminDataClientCollectionExtensions
             registry => registry.AddManagerFor<TApi>(),
             options => options
                 .WithBaseAddress(baseAddress)
-                .WithHttpMessageHandler<AdminCookiesPropagationHandler>()
-                .ConfigureHttpClientBuilder(static builder => builder
-                    .ConfigurePrimaryHttpMessageHandler(static () => new HttpClientHandler { UseCookies = false })));
+                // PRIMARY handler must be the cookie-disabled HttpClientHandler.
+                // Apizr's WithHttpMessageHandler<THandler>() generic replaces the
+                // PRIMARY slot — putting the propagation handler there dropped
+                // this config and the default cookie jar SWALLOWED the gateway
+                // Set-Cookie before the relay could read it (login never
+                // reached the browser). The relay belongs in the ADDITIONAL
+                // delegating-handler slot instead.
+                .WithHttpMessageHandler(static _ => new HttpClientHandler { UseCookies = false })
+                .WithDelegatingHandler<AdminCookiesPropagationHandler>(ApizrDuplicateStrategy.Ignore));
     }
 }

@@ -65,6 +65,15 @@ Transient challenge state (assertion options) goes to Redis with a 5-min TTL
 key `"{email}Fido2AssertionOptions"`. Failure path: return a typed `[None]`
 error (`XError<TDto>.Create(...)`) — never throw.
 
+Passkey login is **usernameless**: IAM returns assertion options with an EMPTY
+`allowCredentials` (the typed-in email is advisory only — this is what lets
+the native dialog offer another account's passkey), `CheckAndPerformAssertion`
+resolves the owner via the credential's `UserId` and responds
+`UserLoginResult { Id, Email }`. `AttemptLoginByAssertionStep` stores BOTH
+`CurrentUserId` and `CurrentUserEmail`; `GetTokenForReaderAccountStep` prefers
+the context email over `LoginByAssertion.Email` when calling
+`TryIssueAsync`.
+
 ## Step 2 — Issue the token pair (terminal step)
 
 Follow `Steps/Assertion/GetTokenForReaderAccountStep.cs` (or
@@ -88,7 +97,7 @@ Stepified endpoint, anonymous-surface gates, envelope response
 ```csharp
 Post("login/<method>");
 Version(1);
-SerializerContext(CoreSerializationContext.Default);
+SerializerContext(ReadersManagementSerializationContext.Default);
 Validator<LoginByXDtoValidator>();
 AllowAnonymous();
 EnableAntiforgery();
@@ -125,6 +134,9 @@ dots in emails break Blazor last-segment routing (existing pages read it via
 Refresh/revoke need no frontend work beyond `IReaderAccountTokensApi`
 (`RefreshReaderJwtPair`, `RevokeReaderTokens` — mirrored ×3 in PublicApi);
 rotation is self-healing for claims (fresh provider merge on every refresh).
+Revoke also kills the live access token: the endpoint parses the `jti` out of
+the access cookie (unvalidated) and marks it revoked in
+`TokenRevocationRegistry` — the gateway rejects it on its next presentation.
 
 ## Red Flags
 
@@ -133,6 +145,9 @@ rotation is self-healing for claims (fresh provider merge on every refresh).
 - Missing antiforgery/captcha tag or anonymous YARP route on a new login route.
 - Using another service's `AntiforgeryState` for this endpoint's call.
 - Email in a Blazor route segment.
+- Filtering assertion options to the typed email (`allowCredentials`) — that
+  breaks cross-account passkey picks and identity resolution by credential
+  owner.
 
 ## Reference implementations
 

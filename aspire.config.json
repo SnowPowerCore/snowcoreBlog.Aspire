@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "snowcoreBlog.Aspire.csproj"
+  },
+  "sdk": {
+    "version": "17.0.1"
   }
 }

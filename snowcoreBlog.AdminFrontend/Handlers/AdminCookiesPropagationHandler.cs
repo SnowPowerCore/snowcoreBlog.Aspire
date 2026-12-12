@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-
 namespace snowcoreBlog.AdminFrontend.Handlers;
 
 /// <summary>
@@ -34,9 +32,20 @@ public class AdminCookiesPropagationHandler(IHttpContextAccessor httpContextAcce
             if (response.Headers.TryGetValues(HeaderNames.SetCookie, out var setCookies))
             {
                 var context = (HttpContext)state!;
-                foreach (var setCookie in setCookies)
+                // Static-SSR/prerender responses are still writable; interactive
+                // Blazor circuit requests have no live HTTP response — headers are
+                // already sent, so appending throws
+                // InvalidOperationException "Headers are read-only" and kills the
+                // circuit. Backend services emit session cookies (e.g. Fusion's
+                // FusionAuth.SessionId) on every API response, so the guard runs on
+                // every relayed call. Circuit-era cookies (refresh rotation, logout)
+                // reach the browser through explicit server interactions instead.
+                if (!context.Response.HasStarted)
                 {
-                    context.Response.Headers.Append(HeaderNames.SetCookie, setCookie);
+                    foreach (var setCookie in setCookies)
+                    {
+                        context.Response.Headers.Append(HeaderNames.SetCookie, setCookie);
+                    }
                 }
             }
             return response;

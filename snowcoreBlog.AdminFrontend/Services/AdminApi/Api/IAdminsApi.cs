@@ -21,6 +21,12 @@ public interface IAdminsApi
     [Get("/me/v1")]
     Task<IApiResponse<ApiResponse>> Me([RequestOptions] IApizrRequestOptions options);
 
+    [Get("/me/profile/v1")]
+    Task<IApiResponse<ApiResponse>> GetMyProfile([RequestOptions] IApizrRequestOptions options);
+
+    [Put("/me/profile/v1")]
+    Task<IApiResponse<ApiResponse>> UpdateMyProfile([Body] UpdateAdminProfileDto request, [RequestOptions] IApizrRequestOptions options);
+
     [Post("/logout/v1")]
     Task<IApiResponse<ApiResponse>> Logout([RequestOptions] IApizrRequestOptions options);
 
@@ -44,4 +50,13 @@ public interface IAdminsApi
 
     [Post("/invites/accept/v1")]
     Task<IApiResponse<ApiResponse>> AcceptInvite([Body] AcceptAdminInviteDto request, [RequestOptions] IApizrRequestOptions options);
+
+    [Get("/admin/tokens/v1")]
+    Task<IApiResponse<ApiResponse>> GetTokens([Query] int page, [Query] int pageSize, [Query] string? kind, [Query] Guid? userId, [RequestOptions] IApizrRequestOptions options);
+
+    [Post("/admin/tokens/revoke/v1")]
+    Task<IApiResponse<ApiResponse>> RevokeToken([Body] RevokeManagedTokenRequestDto request, [RequestOptions] IApizrRequestOptions options);
+
+    [Post("/admin/tokens/revoke-user/v1")]
+    Task<IApiResponse<ApiResponse>> RevokeUserTokens([Body] RevokeManagedUserTokensRequestDto request, [RequestOptions] IApizrRequestOptions options);
 }

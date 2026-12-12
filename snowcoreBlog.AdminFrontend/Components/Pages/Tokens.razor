@@ -1,0 +1,174 @@
+@page "/tokens"
+
+@inject IApizrManager<IAdminsApi> AdminsApi
+
+<PageTitle>Tokens — Admin</PageTitle>
+
+<PageHeader Title="Tokens"
+            Subtitle="Live access tokens of readers (incl. authors) and admins. Only token identifiers are tracked — revoking rejects the token at the gateway on its next presentation; the user must sign in again." />
+
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <select class="form-select" style="width: 160px;" @bind="_kindFilter">
+        <option value="all">All kinds</option>
+        <option value="reader">Readers</option>
+        <option value="admin">Admins</option>
+    </select>
+    <FluentTextField @bind-Value="_userIdSearch" Placeholder="Filter by user id…" Style="min-width: 300px;" />
+    <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = LoadAsync(1))">Apply</FluentButton>
+    <FluentSpacer />
+    @if (_loading)
+    {
+        <FluentProgressRing Style="width: 24px; height: 24px;" />
+    }
+</div>
+
+@if (_errors.Count > 0)
+{
+    <FluentMessageBar Intent="MessageIntent.Error">
+        @foreach (var error in _errors)
+        {
+            <div>@error</div>
+        }
+    </FluentMessageBar>
+}
+else if (_success is not null)
+{
+    <FluentMessageBar Intent="MessageIntent.Success">@_success</FluentMessageBar>
+}
+
+<table class="table table-hover align-middle mb-0">
+    <thead>
+        <tr>
+            <th>Kind</th>
+            <th>User Id</th>
+            <th>Token Id</th>
+            <th>Expires</th>
+            <th class="col-actions">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var token in _items)
+        {
+            var current = token;
+            <tr>
+                <td><span class="badge text-bg-secondary">@current.Kind</span></td>
+                <td class="admin-monospace">@current.UserId</td>
+                <td class="admin-monospace">@ShortTokenId(current.TokenId)</td>
+                <td>@current.ExpiresAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="col-actions">
+                    @if (_confirmRevokeTokenId == current.TokenId)
+                    {
+                        <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _ = RevokeTokenAsync(current.TokenId))">Confirm revoke</FluentButton>
+                        <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _confirmRevokeTokenId = null)">Cancel</FluentButton>
+                    }
+                    else
+                    {
+                        <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _confirmRevokeTokenId = current.TokenId)">Revoke…</FluentButton>
+                        <FluentButton Appearance="Appearance.Neutral" OnClick="@(() => _ = RevokeUserAsync(current.Kind, current.UserId))">Revoke all (user)</FluentButton>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!_loading && _items.Count == 0)
+        {
+            <tr><td colspan="5" class="text-center text-body-secondary py-4">No live tokens found.</td></tr>
+        }
+    </tbody>
+</table>
+
+<div class="d-flex justify-content-center align-items-center gap-2 mt-3">
+    <FluentButton Appearance="Appearance.Neutral" Disabled="@(_page <= 1 || _loading)" OnClick="@(() => _ = LoadAsync(_page - 1))">← Previous</FluentButton>
+    <FluentLabel>Page @_page</FluentLabel>
+    <FluentButton Appearance="Appearance.Neutral" Disabled="@(_items.Count < _pageSize || _loading)" OnClick="@(() => _ = LoadAsync(_page + 1))">Next →</FluentButton>
+</div>
+
+@code
+{
+    private readonly int _pageSize = 25;
+
+    private List<ManagedTokenAdminDto> _items = [];
+    private List<string> _errors = [];
+    private string? _success;
+    private string _kindFilter = "all";
+    private string _userIdSearch = string.Empty;
+    private bool _loading;
+    private int _page = 1;
+    private string? _confirmRevokeTokenId;
+
+    protected override void OnInitialized() => _ = LoadAsync(1);
+
+    private static string ShortTokenId(string tokenId) =>
+        tokenId.Length <= 12 ? tokenId : $"{tokenId[..12]}…";
+
+    private async Task LoadAsync(int page)
+    {
+        _loading = true;
+        _errors = [];
+        _success = null;
+        _confirmRevokeTokenId = null;
+        StateHasChanged();
+
+        Guid? userId = null;
+        if (Guid.TryParse(_userIdSearch, out var parsed))
+        {
+            userId = parsed;
+        }
+
+        var kind = _kindFilter == "all" ? null : _kindFilter;
+
+        using var response = await AdminsApi.ExecuteAsync((options, api) =>
+            api.GetTokens(page, _pageSize, kind, userId, options));
+        var data = response.ToData<List<ManagedTokenAdminDto>>(out var errors);
+        if (data is not default(List<ManagedTokenAdminDto>))
+        {
+            _items = data;
+            _page = page;
+        }
+        else
+        {
+            _items = [];
+            _errors = errors;
+        }
+
+        _loading = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RevokeTokenAsync(string tokenId)
+    {
+        _errors = [];
+        _success = null;
+        using var response = await AdminsApi.ExecuteAsync((options, api) =>
+            api.RevokeToken(new RevokeManagedTokenRequestDto { TokenId = tokenId }, options));
+        var data = response.ToData<RevokeManagedTokensResultDto>(out var errors);
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+        }
+        else
+        {
+            _success = $"Token revoked ({data?.RevokedCount ?? 0}). The user must sign in again.";
+        }
+
+        await LoadAsync(_page);
+    }
+
+    private async Task RevokeUserAsync(string kind, Guid userId)
+    {
+        _errors = [];
+        _success = null;
+        using var response = await AdminsApi.ExecuteAsync((options, api) =>
+            api.RevokeUserTokens(new RevokeManagedUserTokensRequestDto { Kind = kind, UserId = userId }, options));
+        var data = response.ToData<RevokeManagedTokensResultDto>(out var errors);
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+        }
+        else
+        {
+            _success = $"Revoked {data?.RevokedCount ?? 0} token(s) for user {userId}.";
+        }
+
+        await LoadAsync(_page);
+    }
+}

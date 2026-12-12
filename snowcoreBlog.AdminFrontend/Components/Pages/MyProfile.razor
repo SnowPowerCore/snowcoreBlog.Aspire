@@ -1,0 +1,240 @@
+@page "/my-profile"
+
+@using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons
+@using Microsoft.AspNetCore.Components.Forms
+@using snowcoreBlog.AdminFrontend.Services.AdminApi.Api
+@using snowcoreBlog.PublicApi.BusinessObjects.Dto
+@using snowcoreBlog.PublicApi.Constants
+
+@inject IApizrManager<IAdminsApi> AdminsApi
+@inject IApizrManager<IAdminDocumentsApi> DocumentsApi
+
+<PageTitle>My Profile — Admin</PageTitle>
+
+<PageHeader Title="My Profile"
+            Subtitle="Your admin account profile (backend-adminsmanagement). The nickname can be changed once every 30 days; the email is managed through the invite flow." />
+
+@if (_errors.Count > 0)
+{
+    <FluentMessageBar Intent="MessageIntent.Error">
+        @foreach (var error in _errors)
+        {
+            <div>@error</div>
+        }
+    </FluentMessageBar>
+}
+@if (_saved)
+{
+    <FluentMessageBar Intent="MessageIntent.Success">Profile saved.</FluentMessageBar>
+}
+@if (_uploading)
+{
+    <FluentMessageBar Intent="MessageIntent.Info">Uploading avatar…</FluentMessageBar>
+}
+
+<div class="card p-3 mb-3" style="max-width: 720px;">
+    <h5 class="mb-3">Avatar</h5>
+    <div class="d-flex gap-3 align-items-center flex-wrap">
+        @if (_avatarDocumentId != Guid.Empty)
+        {
+            <img src="@AvatarUrl" alt="Avatar" width="96" height="96" style="border-radius: 50%; object-fit: cover;" />
+        }
+        else
+        {
+            <FluentIcon Value="@(new Icons.Regular.Size48.Person())" />
+        }
+        <div class="d-flex flex-column gap-2">
+            <InputFile OnChange="@HandleAvatarSelectedAsync" accept="image/png,image/jpeg,image/webp" Disabled="@(_busy || _uploading)" />
+            <span class="text-body-secondary" style="font-size: 0.8rem;">PNG, JPEG or WebP, up to 2 MB.</span>
+            @if (_avatarDocumentId != Guid.Empty)
+            {
+                <div>
+                    <FluentButton Appearance="Appearance.Neutral" Enabled="@(!_busy && !_uploading)" OnClick="@(() => _ = RemoveAvatarAsync())">Remove avatar</FluentButton>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card p-3 mb-3" style="max-width: 720px;">
+    <h5 class="mb-3">Details</h5>
+    <div class="d-flex flex-column gap-3">
+        <FluentTextField Label="@_emailLabel" @bind-Value="_email" Disabled="true" />
+        <FluentTextField Label="Nickname (3-30 characters)" @bind-Value="_nickName" Disabled="@(!_nickNameEditable)" />
+        @if (!_nickNameEditable)
+        {
+            <span class="text-body-secondary" style="font-size: 0.8rem;">
+                The nickname can be changed only once every @ProfileEditConstants.NickNameCooldownDays days.
+                The next change is possible after @(_nextNickNameChangeAllowedAtUtc?.ToString("yyyy-MM-dd") ?? "…") (UTC).
+            </span>
+        }
+        <FluentTextField Label="First name" @bind-Value="_firstName" />
+        <FluentTextField Label="Last name" @bind-Value="_lastName" />
+        <FluentTextField Label="Phone number (optional)" @bind-Value="_phoneNumber" />
+        <FluentTextArea Label="Bio (up to 1000 characters)" @bind-Value="_bio" Resize="TextAreaResize.Vertical" Rows="4" />
+        <div>
+            <FluentButton Appearance="Appearance.Accent" Enabled="@(!_busy && !_uploading)" OnClick="@(() => _ = SaveAsync())">Save profile</FluentButton>
+            @if (_busy)
+            {
+                <FluentProgressRing Style="width: 24px; height: 24px;" />
+            }
+        </div>
+    </div>
+</div>
+
+@code
+{
+    private const string DocumentsDownloadBaseUrl = "/api/documents/download";
+
+    private readonly string _emailLabel = "Email (not editable)";
+
+    private string _email = string.Empty;
+    private string _nickName = string.Empty;
+    private string _firstName = string.Empty;
+    private string _lastName = string.Empty;
+    private string _bio = string.Empty;
+    private string _phoneNumber = string.Empty;
+    private Guid _avatarDocumentId;
+    private DateTime? _nickNameChangedAtUtc;
+    private DateTime? _nextNickNameChangeAllowedAtUtc;
+    private bool _nickNameEditable = true;
+
+    private List<string> _errors = [];
+    private bool _saved;
+    private bool _busy;
+    private bool _uploading;
+
+    private string AvatarUrl => $"{DocumentsDownloadBaseUrl}/{_avatarDocumentId}/v1";
+
+    protected override void OnInitialized() => _ = LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _errors = [];
+        using var response = await AdminsApi.ExecuteAsync((options, api) => api.GetMyProfile(options));
+        var data = response.ToData<AdminProfileDto>(out var errors);
+        if (data is not default(AdminProfileDto))
+        {
+            _email = data.Email;
+            _nickName = data.NickName;
+            _firstName = data.FirstName;
+            _lastName = data.LastName;
+            _bio = data.Bio;
+            _phoneNumber = data.PhoneNumber;
+            _avatarDocumentId = data.AvatarDocumentId;
+            _nickNameChangedAtUtc = data.NickNameChangedAtUtc;
+            ApplyNickNameCooldown();
+        }
+        else
+        {
+            _errors = errors;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ApplyNickNameCooldown()
+    {
+        if (_nickNameChangedAtUtc is not { } lastChangedAtUtc)
+        {
+            _nickNameEditable = true;
+            _nextNickNameChangeAllowedAtUtc = default;
+            return;
+        }
+
+        _nextNickNameChangeAllowedAtUtc = lastChangedAtUtc.AddDays(ProfileEditConstants.NickNameCooldownDays);
+        _nickNameEditable = DateTime.UtcNow >= _nextNickNameChangeAllowedAtUtc;
+    }
+
+    private async Task HandleAvatarSelectedAsync(InputFileChangeEventArgs e)
+    {
+        _saved = false;
+        _errors = [];
+        _uploading = true;
+        await InvokeAsync(StateHasChanged);
+
+        var file = e.File;
+        var allowedTypes = new[] { "image/png", "image/jpeg", "image/webp" };
+        if (file.Size <= 0 || file.Size > 2 * 1024 * 1024 || !allowedTypes.Contains(file.ContentType, StringComparer.OrdinalIgnoreCase))
+        {
+            _errors = ["The avatar must be a PNG, JPEG or WebP image of up to 2 MB."];
+            _uploading = false;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        try
+        {
+            await using var uploadStream = file.OpenReadStream(2 * 1024 * 1024);
+            await using var content = new MemoryStream();
+            await uploadStream.CopyToAsync(content);
+
+            // Upload is idempotent server-side: identical bytes resolve to the
+            // same stored document (dedup by checksum).
+            content.Position = 0;
+            var filePart = new Refit.StreamPart(content, file.Name, file.ContentType);
+            using var response = await DocumentsApi.ExecuteAsync(
+                (opt, api) => api.UploadDocument(filePart, "avatar", opt));
+            var document = response.ToData<DocumentDto>(out var errors);
+            if (document is not default(DocumentDto) && document.Id != Guid.Empty)
+            {
+                _avatarDocumentId = document.Id;
+            }
+            else
+            {
+                _errors = errors.Count > 0 ? errors : ["The avatar upload failed."];
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            _errors = [$"The avatar upload failed: {ex.Message}"];
+        }
+
+        _uploading = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RemoveAvatarAsync()
+    {
+        _avatarDocumentId = Guid.Empty;
+        await SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        _saved = false;
+        _errors = [];
+        _busy = true;
+        await InvokeAsync(StateHasChanged);
+
+        using var response = await AdminsApi.ExecuteAsync((options, api) => api.UpdateMyProfile(new UpdateAdminProfileDto
+        {
+            NickName = _nickName.Trim(),
+            FirstName = _firstName.Trim(),
+            LastName = _lastName.Trim(),
+            Bio = _bio.Trim(),
+            PhoneNumber = _phoneNumber.Trim(),
+            AvatarDocumentId = _avatarDocumentId
+        }, options));
+
+        var data = response.ToData<AdminProfileDto>(out var errors);
+        if (data is not default(AdminProfileDto))
+        {
+            _nickName = data.NickName;
+            _firstName = data.FirstName;
+            _lastName = data.LastName;
+            _bio = data.Bio;
+            _phoneNumber = data.PhoneNumber;
+            _avatarDocumentId = data.AvatarDocumentId;
+            _nickNameChangedAtUtc = data.NickNameChangedAtUtc;
+            ApplyNickNameCooldown();
+            _saved = true;
+        }
+        else
+        {
+            _errors = errors;
+        }
+
+        _busy = false;
+        await InvokeAsync(StateHasChanged);
+    }
+}
