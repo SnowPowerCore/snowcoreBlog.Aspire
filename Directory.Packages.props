@@ -60,7 +60,7 @@
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <!-- snowcoreBlog backend shared packages (published to the local feed by snowcoreBlog.Backend/pack-shared-packages.ps1) -->
     <PackageVersion Include="snowcoreBlog.Backend.Shared.Core" Version="0.2.3" />
-    <PackageVersion Include="snowcoreBlog.PublicApi" Version="0.2.9" />
+    <PackageVersion Include="snowcoreBlog.PublicApi" Version="0.2.11" />
     <PackageVersion Include="snowcoreBlog.Backend.Infrastructure" Version="0.2.3" />
     <PackageVersion Include="snowcoreBlog.ServiceDefaults" Version="0.1.0" />
     <PackageVersion Include="snowcoreBlog.ApplicationLaunch" Version="0.1.0" />
