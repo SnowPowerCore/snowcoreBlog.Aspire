@@ -32,7 +32,7 @@ Fusion contracts live in the ×3-mirrored PublicApi
 (`PublicApi/Services/INickNameAvailabilityService.cs`); implementations in the
 owning service (`ReadersManagement/Services/NickNameAvailabilityService.cs`).
 Frontends become replicas over a websocket per gateway route (`/fusion/ws`).
-ActualLab.Fusion is 15.x (packages in root `Directory.Packages.props`).
+ActualLab.Fusion is 16.2 (packages in root `Directory.Packages.props`).
 
 ## Step 1 — Contract (PublicApi, mirrored ×3)
 
@@ -48,21 +48,29 @@ public interface INickNameAvailabilityService : IComputeService
 }
 ```
 
-The DTO returned by compute methods must be MemoryPack-serializable:
+The DTO returned by compute methods must be MessagePack-serializable — since
+v16.2 Fusion RPC's default wire format is MessagePack (`RpcByteMessageSerializerV5`
+over `MessagePackByteSerializer`), NOT MemoryPack (MemoryPack support is being
+retired upstream):
 
 ```csharp
-using MemoryPack;
+using System.Runtime.Serialization;
+using MessagePack;
 
-[MemoryPackable]
-public partial record NickNameAvailability(...);
+[DataContract, MessagePackObject]
+public sealed partial record NickNameAvailability(
+    [property: DataMember(Order = 0), Key(0)] NickNameAvailabilityStatus Status,
+    [property: DataMember(Order = 1), Key(1)] DateTimeOffset? CheckedAt = null);
 ```
 
-Fusion RPC serializes payloads with MemoryPack — the MemoryPack SOURCE
-GENERATOR is not transitive, so each PublicApi mirror needs the direct
-`MemoryPack` PackageReference (CPM) and the returned DTO needs
-`[MemoryPackable]` in every copy; a missing formatter throws
-`MemoryPackSerializationException` when the first RPC response is serialized.
-Restart BOTH backend and frontend after touching these.
+Keep `[DataMember(Order = n)]` equal to `[Key(n)]` (System.Text.Json also
+touches these DTOs via the service serialization context). A DTO without
+`[MessagePackObject]`/`[Key(n)]` throws
+`InvalidOperationException: Type '...' is not found in
+DefaultMessagePackFormatterFactory` when the first RPC response is serialized.
+Every PublicApi mirror needs the fix in the same changeset — propagate via
+`universal-submodule-sync`. Restart BOTH backend and frontend after touching
+these.
 
 ## Step 2 — Backend implementation + invalidation
 
@@ -141,8 +149,9 @@ Debounced inputs follow the nickname-indicator pattern:
 - `[ComputeMethod]` without `virtual`, or invalidation that CALLS the method
   outside `Invalidation.Begin()` (that EXECUTES it).
 - Fusion contract added to one PublicApi mirror only.
-- Compute-result DTO without `[MemoryPackable]` (first RPC response throws
-  `MemoryPackSerializationException`).
+- Compute-result DTO without `[MessagePackObject]` + `[Key(n)]` (Fusion 16.2
+  RPC is MessagePack; first RPC response throws
+  `InvalidOperationException ... not found in DefaultMessagePackFormatterFactory`).
 - `AddBlazor()` forgotten on a frontend that uses `ComputedStateComponent`
   (CircuitHub resolution failure).
 - Hardcoding the websocket URL instead of the module's gateway-url constant.
