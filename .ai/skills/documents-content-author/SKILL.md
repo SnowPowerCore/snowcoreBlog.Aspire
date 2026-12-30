@@ -28,9 +28,13 @@ storage/upload flows anywhere in the backend.
 `Shared/Services/Documents` stores content content-addressably: files land as
 `{Root}/ab/cd/{sha256-hex}` via atomic temp+rename writes (idempotent — same
 bytes never write twice). The storage seam is `IDocumentContentStore`
-(`Interfaces/Storage/`) with `FileSystemDocumentContentStore`
-(`Services/Storage/`) as the implementation — swap the DI registration for blob
-storage and the steps never see paths. Options: `Documents:Storage:RootPath`,
+(`Interfaces/Storage/`) with two implementations selected at DI level:
+`FileSystemDocumentContentStore` (default) and `BlobDocumentContentStore`
+(Azure Blob Storage / Azurite — enabled via `Documents:Storage:Blob:Enabled`,
+wired by the AppHost with the `documents-content-blobs` connection string and
+the `Documents__Storage__Blob__*` env vars; the container is created lazily).
+Steps never see paths or blob names. Options:
+`Documents:Storage:{RootPath, Blob:{Enabled, ContainerName}}`,
 `Documents:UploadLimits:{MaxSizeBytes, AllowedContentTypes}`,
 `Documents:PublicBaseUrl` (download URL building). Entities are centralized in
 `Shared/Documents.Core/Entities/Documents/` (`DocumentEntity`, `DocumentStatus`) with the
@@ -74,14 +78,18 @@ Access is anonymous today (same TODO-restrict stance as other new services).
 ## Red Flags
 
 - Writing content before dedup resolution (defeats content-addressing).
-- Direct `File.*` calls instead of `IDocumentContentStore`.
+- Direct `File.*` or `BlobClient.*` calls instead of `IDocumentContentStore`.
 - Skipping the size/content-type option checks (`Documents:UploadLimits`).
 - Disposing the download stream manually.
 - A second upload pipeline that bypasses the checksum/dedup steps.
+- Registering `AddAzureBlobServiceClient` unconditionally — the Documents
+  `Program.cs` only registers the blob client when the
+  `documents-content-blobs` connection string exists (standalone runs without
+  Azurite must keep booting with the file-system store).
 
 ## Reference implementations
 
-- Store seam: `snowcoreBlog.Backend/Shared/Services/Documents/Interfaces/Storage/IDocumentContentStore.cs`, `Services/Storage/FileSystemDocumentContentStore.cs`
+- Store seam: `snowcoreBlog.Backend/Shared/Services/Documents/Interfaces/Storage/IDocumentContentStore.cs`, `Services/FileSystemDocumentContentStore.cs`, `Services/BlobDocumentContentStore.cs`
 - Upload pipeline: `.../Documents/Steps/` + `Endpoints/Documents/UploadDocumentEndpoint.cs`
 - Entities/event: `snowcoreBlog.Backend/Shared/Documents.Core/Entities/Documents/`, `Shared/Documents.Core/Contracts/DocumentUploaded.cs`
 - Options: `.../Documents/Options/`

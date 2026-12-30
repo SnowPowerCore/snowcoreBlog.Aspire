@@ -31,12 +31,85 @@ modeling a new content type after the article pattern.
 
 An article is TWO Marten documents: `ArticleEntity` (metadata: `Title`, `Slug`,
 `AuthorUserIds`, `Tags`, `Category?`, `CoverImageUrl?`, `PublishedAt?`,
-`LatestSnapshotId`) and `ArticleSnapshotEntity` (`ArticleId`, `Markdown`,
-`Excerpt?`, `MetaDescription?`, `ModifiedAt`). Both are records with init-only
-properties in `Shared/Articles.Core/Entities/Article/`. Content exists ONLY in
-snapshots; `LatestSnapshotId` is set once at creation and "latest" is
-additionally resolved as highest `ModifiedAt` per `ArticleId`
+`LatestSnapshotId`, `LanguageCode` = original content language, default
+`"en"`) and `ArticleSnapshotEntity` (`ArticleId`, `Markdown`, `Excerpt?`,
+`MetaDescription?`, `ModifiedAt`). Both are records with init-only
+properties in `BusinessServices/Articles.Core/Entities/Article/`. Content
+exists ONLY in snapshots; `LatestSnapshotId` is set once at creation and
+"latest" is additionally resolved as highest `ModifiedAt` per `ArticleId`
 (`GetLatestSnapshotAsync`, `GetLatestArticlesWithSnapshotsAsync`).
+
+**Languages (per version):** additional languages of a version live in
+`ArticleTranslationEntity` (`ArticleId`, `SnapshotId` = the version it
+translates, `LanguageCode`, `Title`, `Markdown`, `Excerpt?`,
+`MetaDescription?`, `ModifiedAt`) — the original language content always
+stays on the snapshot itself; no translation row is created for the
+article's own `LanguageCode`. Serving: `GetArticleBySlugEndpoint` /
+`GetArticlesCachedEndpoint` parse the first Accept-Language entry
+(`ArticleLanguages.FromAcceptLanguageHeader`, `Constants/ArticleLanguages.cs`
+— normalize lowercase, invalid → null = English) and pass it into the step
+context; the step returns the latest translation in that language when it
+exists, otherwise the original snapshot content. `ArticleDto.Language` says
+which language was actually returned. Redis caches are per language
+(`ArticlesCacheKeys.LatestForLanguage` / `SlugForLanguage`); a fallback
+serving gets its own language key, so a later translation appears without
+eviction.
+
+**Creation writes all language versions at once:** the create UI
+(`CreateArticlePage.razor`) holds per-language drafts (title/markdown/
+excerpt/meta) in a dictionary keyed by language, with a single "Editing
+language" dropdown placed above the language-bound fields (outside their
+keyed subtree — see below). The dropdown panel is capped with the
+FluentSelect `Height="280px"` parameter (built-in
+`#id::part(listbox) { max-height }` styling — do NOT use a scoped
+`.razor.css` with `::part()` for this: the razor incremental build does not
+emit the CSS-isolation scope attribute when a `.razor.css` is added later,
+so the rule never matches). Options come from
+`Features/Languages/ContentLanguages.cs`: a CURATED STATIC ISO 639-1 list
+(human-readable English names, alphabetical) — do NOT use
+`CultureInfo.GetCultures` here: it returns the full set on the server but
+only a few cultures under WASM (`InteractiveAuto` pages switch runtimes).
+
+**State-stability gotcha:** the create form must NEVER rebuild its
+`CreateArticleDto _model` per keystroke — a new record instance changes the
+`EditForm` Model parameter, recreates the `EditContext`, and the re-render
+resets the FluentSelect (falls back to the first option, e.g. "Afar")
+and steals the MarkdownEditor focus. Field edits mutate the drafts (and
+separate `_category`/`_coverImageUrl`/`_tags` fields) only; the payload is
+assembled once at submit (`BuildSubmitPayload`: primary draft → top-level
+fields, content-bearing other drafts → `CreateArticleTranslationDto[]`,
+empty drafts dropped) and validated manually with the injected
+`IValidator<CreateArticleDto>` (`FormFluentValidationValidator` is NOT used
+on this page — it validates the stale EditContext.Model). There is NO
+
+**FluentUI text inputs ignore programmatic Value changes** after their
+first render — the language-bound fields (title/excerpt/meta/MarkdownEditor)
+live inside `<div @key="_activeLanguageCode">` so switching the editing
+language RECREATES them with the new draft's values (drafts persist in the
+dictionary across recreations). The FluentSelect sits OUTSIDE that keyed
+subtree so its element reference and its JS change-listener survive
+switches.
+
+**FluentSelect selection events do NOT reach Blazor reliably**: the
+fluent-select web component's native `change` event does not bubble, so
+Blazor's delegated `onchange` (and therefore `SelectedValueChanged`) misses
+it. Selections are reported through `wwwroot/js/languageSelectInterop.js` —
+a direct `change` listener on the element invoking `[JSInvokable]
+OnLanguageChangedFromUi` — registered in `OnAfterRenderAsync` (once the
+author-only branch has rendered the select) and unregistered in
+`DisposeAsync`. `SelectedValueChanged` stays wired as a fallback, and
+`OnEditingLanguageChanged` dedupes repeated reports. There is NO
+primary-language selector — the primary language is derived: the first
+draft (in switching order) that has title or markdown content.
+`CreateArticleContext` normalizes translation codes (lowercase, dedupe,
+drop invalid/primary duplicates) and `GenerateSlugStep` inserts the
+`ArticleTranslationEntity` rows in the SAME `InsertArticleWithSnapshotAsync`
+call (same `SaveChangesAsync` — atomic with article + snapshot), each
+referencing the created snapshot id. `CreateArticleValidator` validates
+every translation (title/markdown required, lengths, unique codes, code ≠
+primary). Server-side Blazor forwards the browser's Accept-Language via
+`HttpContextCookiesPropagationHandler`; WASM clients get it from the
+browser for free.
 
 ## Step 1 — Shape changes: entity + snapshot + DTOs + serialization
 
@@ -160,6 +233,12 @@ client-side. Articles pages load in `OnAfterRenderAsync(firstRender)` +
 - A second ArticleEntity→ArticleAdminDto initializer instead of
   `ArticleStatusMapper`.
 - Public reads without the `PublishedAt != null` filter (drafts leak).
+- A translation row for the article's own language, or serving a translation
+  without falling back to the snapshot when the language version is missing.
+- A per-language Redis key served from the default-language entry (fallback
+  content must get its own language-suffixed cache key).
+- Translations inserted in a separate `SaveChangesAsync` from the article —
+  they must go through `InsertArticleWithSnapshotAsync` to stay atomic.
 - Review-status enum added to one side only — entity enum
   (`Articles.Core/Entities/Article/ArticleReviewStatus.cs`) and PublicApi
   `ArticleReviewStatusDto` must stay mirrored via `ArticleStatusMapper`.
@@ -170,6 +249,9 @@ client-side. Articles pages load in `OnAfterRenderAsync(firstRender)` +
 - Entities + seed data: `snowcoreBlog.Backend/Shared/Articles.Core/Entities/Article/`
 - Repository: `.../BusinessServices/Articles/Interfaces/Repositories/Marten/IArticleRepository.cs` + `Repositories/Marten/ArticleRepository.cs`
 - Creation step: `.../BusinessServices/Articles/Steps/Articles/Create/GenerateSlugStep.cs`
+- Language helper: `.../BusinessServices/Articles/Constants/ArticleLanguages.cs`
+- Translation entity + serving: `.../BusinessServices/Articles.Core/Entities/Article/ArticleTranslationEntity.cs`, `Steps/Articles/Get/GetArticleBySlugStep.cs`
+- Multi-language create UI: `snowcoreBlog.Frontend/Modules/Articles/Pages/Fluent/CreateArticlePage.razor` + `Features/Languages/ContentLanguages.cs`
 - Submission steps: `.../BusinessServices/Articles/Steps/Articles/SubmitForReview/` + `Steps/Articles/Shared/ArticleStatusMapper.cs`
 - Publication: `.../BusinessServices/Articles/Endpoints/Articles/Admin/SetArticlePublicationEndpoint.cs`
 - Review decision: `.../BusinessServices/Articles/Endpoints/Articles/Admin/SetArticleReviewDecisionEndpoint.cs`

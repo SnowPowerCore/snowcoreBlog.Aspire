@@ -21,8 +21,18 @@ var dbSnowCoreBlogArticleEntitiesDb = postgres.AddDatabase("db-snowcore-blog-art
 var dbIamEntitiesDb = postgres.AddDatabase("db-iam-entities");
 var dbIpRestrictionsEntitiesDb = postgres.AddDatabase("db-ip-restrictions-entities");
 var dbDocumentsEntitiesDb = postgres.AddDatabase("db-documents-entities");
+var dbLegalDocumentsEntitiesDb = postgres.AddDatabase("db-legal-documents-entities");
 var dbAdminsEntitiesDb = postgres.AddDatabase("db-admins-entities");
 var dbConsentEntitiesDb = postgres.AddDatabase("db-consent-entities");
+
+// Azurite (Azure Storage emulator) backs the Documents content store. The data
+// volume keeps content-addressed blobs across host restarts — document records
+// in PostgreSQL reference blob keys that must survive a restart.
+var azurite = builder
+    .AddAzureStorage("azurite")
+    .RunAsEmulator(static emulator => emulator.WithDataVolume());
+
+var documentsContentBlobs = azurite.AddBlobs("documents-content-blobs");
 
 var backendIamProject = builder.AddProject<Projects.snowcoreBlog_Backend_IAM>("backend-iam")
     .WithReference(cache)
@@ -38,19 +48,19 @@ builder.AddProject<Projects.snowcoreBlog_Backend_Email>("backend-email")
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq);
 
-// Push notifications: MassTransit worker that delivers to ntfy. Targets the
-// public ntfy.sh by default; the optional parameters below point it at the
-// local ntfy container (https://localhost:4010) or a token-protected topic.
-var ntfyServerUri = builder.AddParameter("ntfy-server-uri");
-var ntfyAccessToken = builder.AddParameter("ntfy-access-token", secret: true);
+// Local ntfy server (push emulator). backend-push resolves it through the
+// Aspire-injected connection string; delivering to the public ntfy.sh
+// instead is an explicit opt-in via Ntfy:ServerUri in the Push service's
+// own configuration (user secrets).
+var ntfy = builder.Addntfy("ntfy", 4010);
 
 builder.AddProject<Projects.snowcoreBlog_Backend_Push>("backend-push")
     .WithReference(cache)
     .WaitFor(cache)
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq)
-    .WithEnvironment("Ntfy__ServerUri", ntfyServerUri)
-    .WithEnvironment("Ntfy__AccessToken", ntfyAccessToken);
+    .WithReference(ntfy)
+    .WaitFor(ntfy);
 
 var backendAuthorsManagementProject = builder.AddProject<Projects.snowcoreBlog_Backend_AuthorsManagement>("backend-authorsmanagement")
     .WithReference(cache)
@@ -113,7 +123,26 @@ var backendDocumentsProject = builder.AddProject<Projects.snowcoreBlog_Backend_D
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq)
     .WithReference(dbDocumentsEntitiesDb)
-    .WaitFor(dbDocumentsEntitiesDb);
+    .WaitFor(dbDocumentsEntitiesDb)
+    .WithReference(documentsContentBlobs)
+    .WaitFor(azurite)
+    // Switch the content store to the blob implementation (see
+    // DocumentsStorageOptions.Blob); standalone runs keep the file-system store.
+    .WithEnvironment("Documents__Storage__Blob__Enabled", "true")
+    .WithEnvironment("Documents__Storage__Blob__ContainerName", "documents-content");
+
+// LegalDocuments consumes the Documents service over HTTP (content uploads,
+// category "legal") and seeds its initial version chains at launch, so it
+// waits on the Documents project explicitly.
+var backendLegalDocumentsProject = builder.AddProject<Projects.snowcoreBlog_Backend_LegalDocuments>("backend-legaldocuments")
+    .WaitFor(backendDocumentsProject)
+    .WithReference(backendDocumentsProject)
+    .WithReference(cache)
+    .WaitFor(cache)
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
+    .WithReference(dbLegalDocumentsEntitiesDb)
+    .WaitFor(dbLegalDocumentsEntitiesDb);
 
 // // Admin accounts, invitations and magic-link authentication (admin portal IAM).
 var backendAdminsManagementProject = builder.AddProject<Projects.snowcoreBlog_Backend_AdminsManagement>("backend-adminsmanagement")
@@ -147,10 +176,6 @@ var adminFrontendAppHostProject = builder.AddProject<Projects.snowcoreBlog_Admin
 
 // builder.AddProject<Projects.snowcoreBlog_Console_App>("console-appdefault");
 
-// Local ntfy server for offline push testing: subscribe from the ntfy app or
-// the dashboard below, then point the backend at it via the ntfy-server-uri
-// parameter (defaults to the public ntfy.sh instance when the parameter is unset).
-builder.Addntfy("ntfy", 4010);
 builder.AddLocalSES("local-ses");
 
 builder.AddYarp("ingress")
@@ -166,6 +191,8 @@ builder.AddYarp("ingress")
     .WaitFor(backendApiAccessRestrictionsProject)
     .WithReference(backendDocumentsProject)
     .WaitFor(backendDocumentsProject)
+    .WithReference(backendLegalDocumentsProject)
+    .WaitFor(backendLegalDocumentsProject)
     .WithReference(backendUrlShortenerProject)
     .WaitFor(backendUrlShortenerProject)
     .WithReference(backendConsentManagementProject)

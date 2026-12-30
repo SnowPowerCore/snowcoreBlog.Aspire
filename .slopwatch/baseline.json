@@ -1,7 +1,7 @@
 {
   "version": 2,
   "createdAt": "2026-11-22T08:08:35.2765688+00:00",
-  "updatedAt": "2026-11-22T08:08:35.2780272+00:00",
+  "updatedAt": "2026-12-22T10:18:36.3510649+00:00",
   "description": "Initial baseline created by 'slopwatch init' on 2026-11-22 08:08:35 UTC",
   "entries": [
     {
@@ -30,15 +30,6 @@
       "codeSnippet": "catch\r\n            {\r\n                // Eviction is best-effort; a stale entry expires via TTL anyway.\r\n            }",
       "message": "Empty catch block swallows exceptions without handling",
       "baselinedAt": "2026-11-22T08:08:35.2779154+00:00"
-    },
-    {
-      "hash": "d1c38dac69eb3a36",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Backend/BusinessServices/Articles/Steps/Articles/Get/GetArticleBySlugStep.cs",
-      "lineNumber": 33,
-      "codeSnippet": "catch { }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779193+00:00"
     },
     {
       "hash": "3edb43a18515dcc5",
@@ -75,24 +66,6 @@
       "codeSnippet": "catch { }",
       "message": "Empty catch block swallows exceptions without handling",
       "baselinedAt": "2026-11-22T08:08:35.2779385+00:00"
-    },
-    {
-      "hash": "d9757d28bd7baa7f",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Backend/BusinessServices/ReadersManagement/Services/ReaderAccountTokenPairIssuer.cs",
-      "lineNumber": 165,
-      "codeSnippet": "catch (OperationCanceledException) { }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779424+00:00"
-    },
-    {
-      "hash": "02bc63f42c2903f1",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Backend/BusinessServices/ReadersManagement/Services/ReaderAccountTokenPairIssuer.cs",
-      "lineNumber": 180,
-      "codeSnippet": "catch { }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.277945+00:00"
     },
     {
       "hash": "398d81997aea6739",
@@ -149,33 +122,6 @@
       "baselinedAt": "2026-11-22T08:08:35.2779672+00:00"
     },
     {
-      "hash": "09ed1e736114c17a",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Backend/Shared/Services/ServiceNotifications/Steps/Notification/Get/GetActiveNotificationsForUserStep.cs",
-      "lineNumber": 94,
-      "codeSnippet": "catch { /* deserialization error - fall through to provider calls */ }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779701+00:00"
-    },
-    {
-      "hash": "77cdef0d97c014e2",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Backend/Shared/Services/ServiceNotifications/Steps/Notification/Get/GetActiveNotificationsForUserStep.cs",
-      "lineNumber": 123,
-      "codeSnippet": "catch (OperationCanceledException) { }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779731+00:00"
-    },
-    {
-      "hash": "361fa8f6d7822d00",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Backend/Shared/Services/ServiceNotifications/Steps/Notification/Get/GetActiveNotificationsForUserStep.cs",
-      "lineNumber": 147,
-      "codeSnippet": "catch { /* caching failure should not break the request */ }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779763+00:00"
-    },
-    {
       "hash": "2e42a979f4e90cc3",
       "ruleId": "SW003",
       "filePath": "snowcoreBlog.Backend/Shared/Services/ServiceNotifications/Steps/Notification/Get/GetActiveNotificationsForUserStep.cs",
@@ -212,33 +158,6 @@
       "baselinedAt": "2026-11-22T08:08:35.2779897+00:00"
     },
     {
-      "hash": "9ac4ed9eed054c56",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Components/Fluent/MarkdownEditor.razor",
-      "lineNumber": 125,
-      "codeSnippet": "catch (JSDisconnectedException)\r\n            {\r\n            }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779932+00:00"
-    },
-    {
-      "hash": "fdd6cd97c3991b77",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Components/Fluent/MarkdownEditor.razor",
-      "lineNumber": 157,
-      "codeSnippet": "catch (OperationCanceledException)\r\n            {\r\n            }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779967+00:00"
-    },
-    {
-      "hash": "2736d0ddb7ad60bf",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Components/Fluent/MarkdownEditor.razor",
-      "lineNumber": 177,
-      "codeSnippet": "catch (JSException)\r\n            {\r\n            }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2779992+00:00"
-    },
-    {
       "hash": "8b44f7d4a36c9c53",
       "ruleId": "SW003",
       "filePath": "snowcoreBlog.Frontend/Modules/Articles/Pages/ArticlesHomePage.razor",
@@ -246,15 +165,6 @@
       "codeSnippet": "catch (JSDisconnectedException)\r\n\t\t\t{\r\n\t\t\t}",
       "message": "Empty catch block swallows exceptions without handling",
       "baselinedAt": "2026-11-22T08:08:35.2780033+00:00"
-    },
-    {
-      "hash": "127c583d212aaf56",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Pages/Fluent/CreateArticlePage.razor",
-      "lineNumber": 248,
-      "codeSnippet": "catch (OperationCanceledException)\r\n        {\r\n            // cancelled by user navigating away — nothing to report\r\n        }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2780075+00:00"
     },
     {
       "hash": "2548d0fc34bff4ab",
@@ -275,15 +185,6 @@
       "baselinedAt": "2026-11-22T08:08:35.2780165+00:00"
     },
     {
-      "hash": "4836f1f176b4b9ac",
-      "ruleId": "SW003",
-      "filePath": "snowcoreBlog.Frontend/Modules/SharedComponents/Components/Fluent/FloatingCard.razor",
-      "lineNumber": 50,
-      "codeSnippet": "catch (JSDisconnectedException)\r\n        {\r\n            // Circuit gone; observer cleanup happens implicitly.\r\n        }",
-      "message": "Empty catch block swallows exceptions without handling",
-      "baselinedAt": "2026-11-22T08:08:35.2780194+00:00"
-    },
-    {
       "hash": "ebcf3ad5a3cab99f",
       "ruleId": "SW003",
       "filePath": "snowcoreBlog.Frontend/snowcoreBlog.Frontend.WasmForDebugging/Providers/WasmCookiesAuthenticationStateProvider.cs",
@@ -300,6 +201,204 @@
       "codeSnippet": "catch (InvalidOperationException e) when (e.Source == \"Microsoft.Extensions.DependencyInjection\" && e.HResult == -2146233079)\r\n                {\r\n                }",
       "message": "Empty catch block swallows exceptions without handling",
       "baselinedAt": "2026-11-22T08:08:35.278027+00:00"
+    },
+    {
+      "hash": "f1b51fb049d17144",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/AdminsManagement/Endpoints/Auth/AdminLogoutEndpoint.cs",
+      "lineNumber": 56,
+      "codeSnippet": "catch (ArgumentException)\r\n            {\r\n                // Not a parseable JWT (legacy cookie) — cookie clear is enough.\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3507217+00:00"
+    },
+    {
+      "hash": "cb5ceea42b968b9d",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/AdminsManagement/Endpoints/Auth/AdminLogoutEndpoint.cs",
+      "lineNumber": 60,
+      "codeSnippet": "catch (System.Text.Json.JsonException)\r\n            {\r\n                // Same as above: cookie content never came from the token mint.\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3507787+00:00"
+    },
+    {
+      "hash": "dc595e7920f1b7e9",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/Articles/Endpoints/Articles/Admin/SetArticleReviewDecisionEndpoint.cs",
+      "lineNumber": 99,
+      "codeSnippet": "catch\r\n        {\r\n            // Eviction is best-effort; a stale entry expires via TTL anyway.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3507884+00:00"
+    },
+    {
+      "hash": "44cb6592ce058e27",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/Articles/Steps/Articles/SubmitForReview/SubmitArticleForReviewStep.cs",
+      "lineNumber": 40,
+      "codeSnippet": "catch\r\n        {\r\n            // Eviction is best-effort; a stale entry expires via TTL anyway.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3508178+00:00"
+    },
+    {
+      "hash": "71011256229d6749",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/Articles/Steps/Articles/Get/GetArticleBySlugStep.cs",
+      "lineNumber": 32,
+      "codeSnippet": "catch { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3508353+00:00"
+    },
+    {
+      "hash": "edba71fcd10cbe94",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/ReadersManagement/Endpoints/Tokens/RevokeReaderAccountTokenEndpoint.cs",
+      "lineNumber": 87,
+      "codeSnippet": "catch (ArgumentException)\r\n            {\r\n                // Not a parseable JWT (legacy cookie format) — nothing to revoke.\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3508549+00:00"
+    },
+    {
+      "hash": "748cf613416e5a63",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/ReadersManagement/Endpoints/Tokens/RevokeReaderAccountTokenEndpoint.cs",
+      "lineNumber": 91,
+      "codeSnippet": "catch (JsonException)\r\n            {\r\n                // Same as above: the cookie never came from the token mint.\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.350862+00:00"
+    },
+    {
+      "hash": "8e40e53aad2f44c2",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/ReadersManagement/Services/ReaderAccountTokenPairIssuer.cs",
+      "lineNumber": 172,
+      "codeSnippet": "catch (OperationCanceledException) { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3508687+00:00"
+    },
+    {
+      "hash": "7c017ef70d594a66",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/BusinessServices/ReadersManagement/Services/ReaderAccountTokenPairIssuer.cs",
+      "lineNumber": 187,
+      "codeSnippet": "catch { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3508739+00:00"
+    },
+    {
+      "hash": "3bae01c7b727a2a4",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/Shared/RequestPersistence/PersistRequestRecoveryJobs.cs",
+      "lineNumber": 36,
+      "codeSnippet": "catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)\r\n        {\r\n            // Host shutdown вЂ” the next scheduled occurrence picks the pass back up.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3508885+00:00"
+    },
+    {
+      "hash": "53ab0dbf3afd1160",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/Shared/Services/AspireYarpGateway/Extensions/WebApplicationBuilderExtensions.cs",
+      "lineNumber": 114,
+      "codeSnippet": "catch\r\n        {\r\n            // Fail open: revocation must not take the whole gateway down.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3509085+00:00"
+    },
+    {
+      "hash": "36781b9c08facb7a",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/Shared/Services/ConsentManagement/Services/RetireStaleConsentJob.cs",
+      "lineNumber": 38,
+      "codeSnippet": "catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)\r\n        {\r\n            // Host shutdown\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.350916+00:00"
+    },
+    {
+      "hash": "b0efab0a390ea80a",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/Shared/Services/ServiceNotifications/Steps/Notification/Get/GetActiveNotificationsForUserStep.cs",
+      "lineNumber": 93,
+      "codeSnippet": "catch { /* deserialization error - fall through to provider calls */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3509366+00:00"
+    },
+    {
+      "hash": "4d98a437c98b4fc9",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/Shared/Services/ServiceNotifications/Steps/Notification/Get/GetActiveNotificationsForUserStep.cs",
+      "lineNumber": 122,
+      "codeSnippet": "catch (OperationCanceledException) { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3509431+00:00"
+    },
+    {
+      "hash": "162be493d27d27e7",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Backend/Shared/Services/ServiceNotifications/Steps/Notification/Get/GetActiveNotificationsForUserStep.cs",
+      "lineNumber": 146,
+      "codeSnippet": "catch { /* caching failure should not break the request */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3509498+00:00"
+    },
+    {
+      "hash": "d159b6adb7f18889",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Pages/Fluent/MyArticlesPage.razor",
+      "lineNumber": 223,
+      "codeSnippet": "catch (OperationCanceledException)\r\n        {\r\n            // cancelled by user navigating away — nothing to report\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3509925+00:00"
+    },
+    {
+      "hash": "d7b81a863f4599be",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Frontend/Modules/SharedComponents/Components/Fluent/FloatingCard.razor",
+      "lineNumber": 50,
+      "codeSnippet": "catch (JSDisconnectedException)\r\n        {\r\n            // Circuit gone; observer cleanup happens implicitly.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3510062+00:00"
+    },
+    {
+      "hash": "ac9bb9d059e4e87d",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Pages/Fluent/CreateArticlePage.razor",
+      "lineNumber": 250,
+      "codeSnippet": "catch (OperationCanceledException)\r\n        {\r\n            // cancelled by user navigating away — nothing to report\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3510137+00:00"
+    },
+    {
+      "hash": "89603b5313c1fb22",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Components/Fluent/MarkdownEditor.razor",
+      "lineNumber": 159,
+      "codeSnippet": "catch (JSDisconnectedException)\r\n            {\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3510214+00:00"
+    },
+    {
+      "hash": "f9ee2c28f8d6525f",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Components/Fluent/MarkdownEditor.razor",
+      "lineNumber": 172,
+      "codeSnippet": "catch (JSDisconnectedException)\r\n            {\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3510277+00:00"
+    },
+    {
+      "hash": "3de9eb96452b6520",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Components/Fluent/MarkdownEditor.razor",
+      "lineNumber": 306,
+      "codeSnippet": "catch (OperationCanceledException)\r\n            {\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3510353+00:00"
+    },
+    {
+      "hash": "2af100027134c16e",
+      "ruleId": "SW003",
+      "filePath": "snowcoreBlog.Frontend/Modules/Articles/Components/Fluent/MarkdownEditor.razor",
+      "lineNumber": 326,
+      "codeSnippet": "catch (JSException)\r\n            {\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-22T10:18:36.3510422+00:00"
     }
   ]
 }

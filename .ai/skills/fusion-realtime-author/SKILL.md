@@ -95,7 +95,14 @@ public class NickNameAvailabilityService(...) : INickNameAvailabilityService
 `[ComputeMethod]` methods must be `virtual`; invalidation is declarative —
 calling `GetAsync` inside `Invalidation.Begin()` only registers the key.
 Register the service with `builder.Services.AddFusionConfiguration()`
-(ReadersManagement `Extensions/Startup/FusionConfigurationExtensions.cs`).
+(ReadersManagement `Extensions/Startup/FusionConfigurationExtensions.cs`). The
+shared wiring lives in the backend Realtime module
+(`snowcoreBlog.Backend/Shared/Realtime/FusionRealtimeConfigurationExtensions.cs`,
+package `snowcoreBlog.Backend.Realtime`): `AddFusionRealtime(addComputeServices)`
+/ `UseFusionRealtime` register the Fusion host, WebSocket server, Blazor
+authentication and presence reporter; each service's
+`FusionConfigurationExtensions` is a thin wrapper that only supplies its
+compute services via `fusion.AddServer<TService, TImpl>()`.
 
 ## Step 3 — Frontend client (per module, ORDER matters)
 

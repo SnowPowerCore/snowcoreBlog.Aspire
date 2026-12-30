@@ -10,24 +10,26 @@
     <PackageVersion Include="Apizr.Integrations.Fusillade" Version="6.4.2" />
     <PackageVersion Include="Apizr.Integrations.MediatR" Version="6.4.2" />
     <!-- Aspire Packages -->
-    <PackageVersion Include="Aspire.Hosting" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Npgsql" Version="17.0.1" />
-    <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Npgsql" Version="17.0.2" />
+    <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.2" />
     <!-- AWS Packages -->
-    <PackageVersion Include="AWSSDK.Extensions.NETCore.Setup" Version="4.0.102.2" />
-    <PackageVersion Include="AWSSDK.SimpleEmailV2" Version="4.0.106.2" />
+    <PackageVersion Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SimpleEmailV2" Version="4.1.101.1" />
     <!-- ActualLab.Fusion Packages (real-time nickname availability) -->
-    <PackageVersion Include="ActualLab.Fusion" Version="15.0.12" />
-    <PackageVersion Include="ActualLab.Fusion.Blazor" Version="15.0.12" />
-    <PackageVersion Include="ActualLab.Fusion.Server" Version="15.0.12" />
-    <PackageVersion Include="ActualLab.Fusion.Blazor.Authentication" Version="15.0.12" />
-    <PackageVersion Include="ActualLab.Generators" Version="15.0.12" />
-    <PackageVersion Include="ActualLab.Rpc" Version="15.0.12" />
-    <PackageVersion Include="Markdig" Version="1.4.0" />
-    <PackageVersion Include="MemoryPack" Version="1.21.4" />
+    <PackageVersion Include="ActualLab.Fusion" Version="16.2.63" />
+    <PackageVersion Include="ActualLab.Fusion.Blazor" Version="16.2.63" />
+    <PackageVersion Include="ActualLab.Fusion.Server" Version="16.2.63" />
+    <PackageVersion Include="ActualLab.Fusion.Blazor.Authentication" Version="16.2.63" />
+    <PackageVersion Include="ActualLab.Generators" Version="16.2.63" />
+    <PackageVersion Include="ActualLab.Rpc" Version="16.2.63" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
+    <PackageVersion Include="MemoryPack" Version="1.22.0" />
     <!-- Blazor Auth Packages -->
     <PackageVersion Include="BitzArt.Blazor.Auth.Client" Version="2.1.1" />
     <PackageVersion Include="BitzArt.Blazor.Auth.Server" Version="2.1.1" />
@@ -35,41 +37,44 @@
     <PackageVersion Include="Blazored.LocalStorage" Version="4.5.0" />
     <PackageVersion Include="Blazored.SessionStorage" Version="2.4.0" />
     <!-- Testing Packages -->
-    <PackageVersion Include="bunit" Version="2.11.3" />
-    <PackageVersion Include="coverlet.collector" Version="10.1.0" />
-    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <PackageVersion Include="FluentAssertions" Version="8.12.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.1" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <!-- Fody Packages -->
     <PackageVersion Include="ConfigureAwait.Fody" Version="3.4.1" />
     <PackageVersion Include="Fody" Version="6.9.3" />
     <!-- FastEndpoints Packages -->
-    <PackageVersion Include="FastEndpoints" Version="8.3.0" />
-    <PackageVersion Include="FastEndpoints.Generator" Version="8.3.0" />
+    <PackageVersion Include="FastEndpoints" Version="9.0.0" />
+    <PackageVersion Include="FastEndpoints.Generator" Version="9.0.0" />
     <PackageVersion Include="FastEndpoints.OpenTelemetry" Version="2.3.0" />
-    <PackageVersion Include="FastEndpoints.Security" Version="8.3.0" />
-    <PackageVersion Include="FastEndpoints.Swagger" Version="8.3.0" />
+    <PackageVersion Include="FastEndpoints.Security" Version="9.0.0" />
+    <PackageVersion Include="FastEndpoints.Swagger" Version="9.0.0" />
     <!-- Fido2 Packages -->
     <PackageVersion Include="Fido2" Version="4.0.0" />
-    <PackageVersion Include="Fido2.AspNet" Version="4.2.0" />
-    <PackageVersion Include="Fido2.Models" Version="4.2.0" />
+    <PackageVersion Include="Fido2.AspNet" Version="4.3.3" />
+    <PackageVersion Include="Fido2.Models" Version="4.3.3" />
     <!-- FluentValidation -->
-    <PackageVersion Include="FluentValidation" Version="12.1.1" />
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <!-- snowcoreBlog backend shared packages (published to the local feed by snowcoreBlog.Backend/pack-shared-packages.ps1) -->
-    <PackageVersion Include="snowcoreBlog.Backend.Shared.Core" Version="0.2.3" />
-    <PackageVersion Include="snowcoreBlog.PublicApi" Version="0.2.11" />
-    <PackageVersion Include="snowcoreBlog.Backend.Infrastructure" Version="0.2.3" />
-    <PackageVersion Include="snowcoreBlog.ServiceDefaults" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.ApplicationLaunch" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.ApplicationLaunch.Implementations" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.Backend.IAM.Core" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.Backend.Email.Core" Version="0.1.0" />
-    <PackageVersion Include="snowcoreBlog.Backend.Push.Core" Version="0.2.4" />
-    <PackageVersion Include="snowcoreBlog.Backend.UrlShortener.Core" Version="0.2.3" />
-    <PackageVersion Include="snowcoreBlog.Backend.AspireYarpGateway.Core" Version="0.2.3" />
+    <PackageVersion Include="snowcoreBlog.Backend.Shared.Core" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.PublicApi" Version="0.2.15" />
+    <PackageVersion Include="snowcoreBlog.Backend.Infrastructure" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.RequestPersistence" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.Realtime" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.StepProgress" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.ServiceDefaults" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.ApplicationLaunch" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.ApplicationLaunch.Implementations" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.IAM.Core" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.Email.Core" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.Push.Core" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.UrlShortener.Core" Version="0.2.13" />
+    <PackageVersion Include="snowcoreBlog.Backend.AspireYarpGateway.Core" Version="0.2.13" />
     <!-- TickerQ Packages (pinned to 10.4.0 = last MIT/Apache dual-licensed release; newer versions are commercial).-->
     <PackageVersion Include="TickerQ" Version="10.4.0" />
     <PackageVersion Include="TickerQ.Dashboard" Version="10.4.0" />
@@ -80,35 +85,35 @@
          zero indexes and every restart re-issued a bare CREATE INDEX that failed with
          42P07 "relation already exists". Fixed in Weasel 9.47.1 (bare relname
          readback, weasel#750/#756). -->
-    <PackageVersion Include="Marten" Version="9.64.0" />
-    <PackageVersion Include="Marten.SourceGenerator" Version="9.64.0" />
+    <PackageVersion Include="Marten" Version="10.7.0" />
+    <PackageVersion Include="Marten.SourceGenerator" Version="10.7.0" />
     <PackageVersion Include="Marten.CommandLine" Version="7.40.5" />
     <!-- MassTransit Packages -->
     <PackageVersion Include="MassTransit" Version="8.5.10" />
-    <PackageVersion Include="MassTransit.RabbitMQ" Version="9.2.3" />
+    <PackageVersion Include="MassTransit.RabbitMQ" Version="9.3.1" />
     <!-- Microsoft AspNetCore Packages -->
-    <PackageVersion Include="Microsoft.AspNetCore.Antiforgery" Version="2.3.13" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
-    <PackageVersion Include="AspNet.Security.OAuth.Apple" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.13" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="9.0.5" />
+    <PackageVersion Include="Microsoft.AspNetCore.Antiforgery" Version="2.3.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageVersion Include="AspNet.Security.OAuth.Apple" Version="10.1.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <!-- Microsoft CodeAnalysis Packages -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
     <!-- Microsoft Extensions Packages -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Polly" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Polly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="11.1.0" />
     <!-- Microsoft FluentUI Packages -->
     <PackageVersion Include="Microsoft.FluentUI.AspNetCore.Components" Version="4.13.1" />
     <PackageVersion Include="Microsoft.FluentUI.AspNetCore.Components.Emoji" Version="4.13.1" />
@@ -116,27 +121,25 @@
     <!-- Microsoft TypeScript -->
     <PackageVersion Include="Microsoft.TypeScript.MSBuild" Version="6.0.3" />
     <!-- AspectInjector: broker attributes for the in-repo checkpoint aspect (durable request persistence) -->
-    <PackageVersion Include="AspectInjector" Version="2.8.2" />
+    <PackageVersion Include="AspectInjector" Version="2.9.0" />
     <!-- MinimalStepified Packages -->
     <PackageVersion Include="MinimalStepifiedSystem.Core" Version="1.2.2.0" />
     <PackageVersion Include="MinimalStepifiedSystem.SourceGen" Version="1.2.2.0" />
     <!-- MediatR (Apizr WithMediation dependency for the console client) -->
     <PackageVersion Include="MediatR" Version="12.5.0" />
     <!-- MessagePack Package-->
-    <PackageVersion Include="MessagePack" Version="3.1.11" />
+    <PackageVersion Include="MessagePack" Version="4.1.2" />
     <!-- Database/Postgres Packages -->
-    <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.3" />
+    <PackageVersion Include="Npgsql.OpenTelemetry" Version="11.0.0" />
     <!-- NSwag -->
-    <PackageVersion Include="NSwag.Generation.AspNetCore" Version="14.7.1" />
+    <PackageVersion Include="NSwag.Generation.AspNetCore" Version="14.8.0" />
     <!-- Otp.NET (TOTP for authenticator apps) -->
     <PackageVersion Include="Otp.NET" Version="1.4.1" />
     <!-- QRCoder (QR code SVG rendering for TOTP setup) -->
-    <PackageVersion Include="QRCoder" Version="1.8.0" />
-    <!-- Ntfy Notifications -->
-    <PackageVersion Include="NtfyCator" Version="0.3.0" />
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
     <!-- OpenTelemetry Packages -->
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.16.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.19.1" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.14.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.14.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.14.0" />
@@ -144,11 +147,11 @@
     <!-- Microsoft.Bcl.Memory Package-->
     <PackageVersion Include="Microsoft.Bcl.Memory" Version="10.0.9" />
     <!-- Polly -->
-    <PackageVersion Include="Polly" Version="8.8.0" />
+    <PackageVersion Include="Polly" Version="8.9.1" />
     <!-- Riok Mapperly -->
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
     <!-- Scalar -->
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.17.14" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <!-- SendGrid Packages -->
     <PackageVersion Include="SendGrid" Version="9.29.3" />
     <PackageVersion Include="SendGrid.Extensions.DependencyInjection" Version="1.0.1" />
@@ -156,7 +159,7 @@
     <PackageVersion Include="Sodium.Core" Version="1.4.1" />
     <PackageVersion Include="Ixnas.AltchaNet" Version="1.2.1" />
     <!-- Blazor UI Packages -->
-    <PackageVersion Include="Soenneker.Blazor.Masonry" Version="4.0.2464" />
+    <PackageVersion Include="Soenneker.Blazor.Masonry" Version="4.0.2505" />
     <!-- Stripe -->
     <PackageVersion Include="Stripe.net" Version="43.13.0" />
     <!-- TimeWarp State Packages -->
@@ -164,9 +167,8 @@
     <PackageVersion Include="TimeWarp.State.Plus" Version="11.0.3" />
     <PackageVersion Include="TimeWarp.State.Policies" Version="11.0.3" />
     <!-- Utilities -->
-    <PackageVersion Include="kli.Localize" Version="2.0.10" />
+    <PackageVersion Include="kli.Localize" Version="3.0.5" />
     <PackageVersion Include="LocalStorage" Version="2.1.0" />
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="WTorricos.Results" Version="2.0.4" />
     <!-- Application Insights -->
     <PackageVersion Include="Microsoft.ApplicationInsights" Version="2.23.0" />

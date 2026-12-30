@@ -11,9 +11,9 @@ Aspire-orchestrated distributed application (net10.0). One command brings up
 the whole system:
 
 - **Aspire AppHost** (this repo) — wires the containers (Redis with data
-  volume, RabbitMQ + management plugin, PostgreSQL with seven logical
-  databases), the LocalSES email emulator, the ntfy push emulator, and every
-  app service.
+  volume, RabbitMQ + management plugin, PostgreSQL with eight logical
+  databases, Azurite blob storage with data volume), the LocalSES email
+  emulator, the ntfy push emulator, and every app service.
   `aspire.config.json` points at `snowcoreBlog.Aspire.csproj`.
 - **YARP ingress** — single HTTPS entry point; route-level auth policies
   (`regularReader`, `regularAdmin`) whose claim/scheme literals must stay in
@@ -52,7 +52,7 @@ The root repo is the orchestrator; the products live in git submodules
 
 | Path | Repo | Contents |
 |---|---|---|
-| `snowcoreBlog.Backend` | snowcoreBlog.Backend | `BusinessServices/` (Articles, AuthorsManagement, ReadersManagement, AdminsManagement), `Shared/Services/` (IAM, Email, Push, Documents, Stripe, UrlShortener, ServiceNotifications, ApiAccessRestrictions, ConsentManagement, AspireYarpGateway, ...), `Shared/Shared.Core` (shared kernel) + per-service `Shared/<Service>.Core` projects (Articles.Core, ReadersManagement.Core, AuthorsManagement.Core, AdminsManagement.Core, ServiceNotifications.Core, Stripe.Core, Documents.Core, UrlShortener.Core, ApiAccessRestrictions.Core, ConsentManagement.Core) |
+| `snowcoreBlog.Backend` | snowcoreBlog.Backend | `BusinessServices/` (Articles, AuthorsManagement, ReadersManagement, AdminsManagement), `Shared/Services/` (IAM, Email, Push, Documents, LegalDocuments, Stripe, UrlShortener, ServiceNotifications, ApiAccessRestrictions, ConsentManagement, AspireYarpGateway, ...), `Shared/Shared.Core` (shared kernel) + per-service `Shared/<Service>.Core` projects (Articles.Core, ReadersManagement.Core, AuthorsManagement.Core, AdminsManagement.Core, ServiceNotifications.Core, Stripe.Core, Documents.Core, LegalDocuments.Core, UrlShortener.Core, ApiAccessRestrictions.Core, ConsentManagement.Core) |
 | `snowcoreBlog.Frontend` | snowcoreBlog.Frontend | `Host`, `Client`, `ClientShared`, `Core`, `Infrastructure`, `Modules`, `WasmForDebugging` + per-area `*.Tests` |
 | `snowcoreBlog.Console` | snowcoreBlog.Console | `App` (RazorConsole TUI) |
 | `snowcoreBlog.App` | snowcoreBlog.App | mobile client (.NET MAUI; single `snowcoreBlog.App/snowcoreBlog.App` project) |
@@ -79,7 +79,10 @@ Cross-repo contracts to keep in mind:
   `..\..\local-nuget-feed` (one level above the Aspire root, registered in the
   root `nuget.config` under `local`, mapped to the `snowcoreBlog.*` pattern):
   `snowcoreBlog.Backend.Shared.Core`, `snowcoreBlog.PublicApi`,
-  `snowcoreBlog.Backend.Infrastructure`, `snowcoreBlog.ServiceDefaults`,
+  `snowcoreBlog.Backend.Infrastructure`,
+  `snowcoreBlog.Backend.{RequestPersistence,StepProgress,Realtime}` (dedicated
+  cross-cutting modules: durable request persistence / SSE step progress /
+  shared Fusion real-time wiring), `snowcoreBlog.ServiceDefaults`,
   `snowcoreBlog.ApplicationLaunch(.Implementations)`,
   `snowcoreBlog.Backend.{IAM,Email,Push,UrlShortener,AspireYarpGateway}.Core`.
   A microservice `PackageReference`s ServiceDefaults/PublicApi/Infrastructure,
@@ -305,16 +308,16 @@ Versions are centralized in the root `Directory.Packages.props` (CPM):
 
 | Concern | Packages |
 |---|---|
-| Orchestration | Aspire 13.6 (AppHost + Redis/PostgreSQL/RabbitMQ hosting), YARP ingress |
-| HTTP APIs | FastEndpoints 8.3 (+ Security/Swagger), NSwag + Scalar |
-| Persistence | Marten 9.x over PostgreSQL (Npgsql), Redis (StackExchange) |
+| Orchestration | Aspire 17.0 (AppHost + Redis/PostgreSQL/RabbitMQ hosting), YARP ingress |
+| HTTP APIs | FastEndpoints 9.0 (+ Security/Swagger), NSwag + Scalar |
+| Persistence | Marten 10.x over PostgreSQL (Npgsql), Redis (StackExchange) |
 | Messaging | MassTransit + RabbitMQ transport |
 | Pipelines | MinimalStepifiedSystem (stepified processes), MaybeResults `[None]` error records, AspectInjector (checkpoint aspects) |
 | Realtime/state | ActualLab.Fusion 15.x, TimeWarp.State 11.x, SSE step progress |
 | UI | Microsoft FluentUI 4.13 (Blazor), RazorConsole (terminal TUI) |
 | Mapping/serialization | Riok.Mapperly, MessagePack / MemoryPack, System.Text.Json source-gen contexts |
 | Auth/security | Fido2 (passkeys), Otp.NET + QRCoder (TOTP), JwtBearer, Sodium, Altcha |
-| Integrations | Stripe.net, SendGrid + AWS SES (LocalSES emulator), ntfy (NtfyCator), Markdig |
+| Integrations | Stripe.net, SendGrid + AWS SES (LocalSES emulator), ntfy (built-in Push sender), Markdig |
 | Jobs/resilience | TickerQ 10.4 (**pinned** — last OSS-licensed release), Polly |
 | Telemetry | OpenTelemetry (OTLP exporter; AspNetCore/Http/Runtime/Redis instrumentation) |
 | Weaving | Fody + ConfigureAwait.Fody (all `await`s, repo-wide) |

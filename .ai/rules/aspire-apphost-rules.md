@@ -12,7 +12,7 @@ order in the root repo.
 
 ## Service Context
 
-- The AppHost (`snowcoreBlog.Aspire.csproj`, SDK `Aspire.AppHost.Sdk/13.6.1`)
+- The AppHost (`snowcoreBlog.Aspire.csproj`, SDK `Aspire.AppHost.Sdk/17.0.1`)
   references every app project explicitly — `<DefaultItemExcludes>` excludes
   all four submodule trees from globbing, so every service needs a manual
   `<ProjectReference>`. The gateway is special:
@@ -20,19 +20,30 @@ order in the root repo.
 - Resources: `AddRedis("cache").WithDataVolume().WithRedisInsight()`,
   `AddRabbitMQ("rabbitmq").WithManagementPlugin().WithImage("masstransit/rabbitmq")`,
   `AddPostgres("postgres").WithDataVolume(isReadOnly: false).WithPgWeb()`,
+  `AddAzureStorage("azurite").RunAsEmulator(static e => e.WithDataVolume())`
+  (Azurite blob storage emulator for the Documents content store; the
+  `documents-content-blobs` blob-service reference injects
+  `ConnectionStrings:documents-content-blobs`, and `backend-documents` gets
+  `Documents__Storage__Blob__Enabled`/`ContainerName` env vars that flip
+  `BlobDocumentContentStore` on — standalone runs keep the file-system store).
   `AddLocalSES("local-ses")` (custom container resource,
   `docker.io/dansyuqri/local-ses:latest`, HTTP port 8282 — defined in
   `Extensions/LocalSESResourceBuilderExtensions.cs` + `Resources/LocalSESResource.cs`).
   The ntfy resource is enabled (`Addntfy("ntfy", 4010)`) as the local push
   emulator; `backend-push` is wired with `cache` + `rabbitmq` references and
-  takes `Ntfy__ServerUri` / `Ntfy__AccessToken` from the `ntfy-server-uri` /
-  `ntfy-access-token` parameters — unset parameters yield empty values and the
-  Push service falls back to the public `https://ntfy.sh`. The Console app
-  registration remains commented out.
-- Seven logical Postgres databases: `db-snowcore-blog-entities`,
+  `.WithReference(ntfy)` — the AppHost-injected `ConnectionStrings:ntfy`
+  (local container, http scheme) is the default delivery target. There are
+  NO ntfy AppHost parameters: Aspire 17 blocks startup on unset parameters
+  with the dashboard's "Unresolved parameters" dialog. Delivering to the
+  public `https://ntfy.sh` instead is an explicit opt-in via `Ntfy:ServerUri`
+  in the Push service's own configuration (user secrets), which overrides
+  the connection string; `Ntfy:AccessToken` stays service-side config. The
+  Console app registration remains commented out.
+- Eight logical Postgres databases: `db-snowcore-blog-entities`,
   `db-snowcore-blog-article-entities`, `db-iam-entities`,
   `db-ip-restrictions-entities`, `db-documents-entities`, `db-admins-entities`,
-  `db-consent-entities` (Cookie Consent service).
+  `db-consent-entities` (Cookie Consent service),
+  `db-legal-documents-entities` (LegalDocuments service).
 
 ## Wiring Rules
 
@@ -108,6 +119,10 @@ order in the root repo.
 - A service cluster with no `WaitFor` from the ingress.
 - Redis resource without `.WithDataVolume()` (sessions/refresh records die on restart).
 - New container resource hardcoded inline instead of the Extensions/Resources pattern.
+- `AddParameter(...)` for optional settings — since Aspire 17 any parameter
+  without a configured value blocks startup with the dashboard's
+  "Unresolved parameters" dialog; prefer `.WithReference(...)` for in-app
+  infrastructure and the consuming service's own config for credentials.
 
 ## Evidence
 

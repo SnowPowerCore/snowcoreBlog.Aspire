@@ -7,6 +7,7 @@
     <UserSecretsId>f4650b45-fed6-4a9a-9b97-2918092e0f30</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Azure.Storage" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.RabbitMQ" />
     <PackageReference Include="Aspire.Hosting.Redis" />
@@ -38,6 +39,7 @@
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\Push\snowcoreBlog.Backend.Push.csproj" />
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\ServiceNotifications\snowcoreBlog.Backend.ServiceNotifications.csproj" />
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\Documents\snowcoreBlog.Backend.Documents.csproj" />
+    <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\LegalDocuments\snowcoreBlog.Backend.LegalDocuments.csproj" />
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\UrlShortener\snowcoreBlog.Backend.UrlShortener.csproj" />
     <ProjectReference Include="snowcoreBlog.Backend\Shared\Services\ConsentManagement\snowcoreBlog.Backend.ConsentManagement.csproj" />
     <ProjectReference Include="snowcoreBlog.Frontend\Host\snowcoreBlog.Frontend.Host.csproj" />

@@ -31,7 +31,7 @@ the shared `c.Endpoints.Configurator` (in each service's
 `FastEndpointsConfigurationExtensions`) attaches
 `PersistRequestPreProcessor` / `PersistRequestPostProcessor`
 (`ep.AttachPersistRequestProcessors()` in
-`Shared/Infrastructure/Processors/PersistRequestFastEndpointsExtensions.cs` —
+`Shared/RequestPersistence/Processors/PersistRequestFastEndpointsExtensions.cs` —
 same mechanism as the Altcha captcha processor). Storage documents register via
 `options.AddPersistRequestDocuments()` (`PersistedRequestEntity` +
 `RequestCheckpointEntity`, unique idempotency-key index).
@@ -116,7 +116,7 @@ Two silent-failure gotchas that each cost a debug cycle:
 
 ## Reference implementations
 
-- Processors + storage: `snowcoreBlog.Backend/Shared/Infrastructure/Processors/PersistRequestFastEndpointsExtensions.cs`, `Shared/Infrastructure/RequestPersistence/`
+- Processors + storage: `snowcoreBlog.Backend/Shared/RequestPersistence/Processors/PersistRequestFastEndpointsExtensions.cs`, machinery in `Shared/RequestPersistence/` (checkpoints, lease, replay), entities in `Shared/RequestPersistence/Entities/`, Marten storage extension in `Shared/RequestPersistence/Extensions/`
 - Tagged flow: `.../ReadersManagement/Endpoints/ReaderAccounts/ConfirmCreateByEmailEndpoint.cs`; checkpoint state `.../Context/ConfirmCreateReaderAccountContext.cs`; `[CheckpointedStep]` in `Steps/ReaderAccount/Confirm/CreateReaderAccountUserStep.cs`
-- Recovery: `Shared/Infrastructure/RequestPersistence/PersistRequestRecoveryJobs.cs`, `PersistRequestTickerQ.cs`
+- Recovery: `Shared/RequestPersistence/PersistRequestRecoveryJobs.cs`, `PersistRequestTickerQ.cs`
 - Service wiring: `.../ReadersManagement/Program.cs` (`AddPersistRequestProcessing` + `ReadersCheckpointJsonContext` + `ReadersReplayAuthenticationProvider`)

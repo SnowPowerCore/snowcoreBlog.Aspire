@@ -27,7 +27,9 @@ or when a page needs to consume a `text/event-stream` endpoint.
 
 ## Background
 
-Infrastructure lives in `snowcoreBlog.Backend/Shared/Infrastructure/StepProgress/`:
+Infrastructure lives in the dedicated backend module
+`snowcoreBlog.Backend/Shared/StepProgress/` (package
+`snowcoreBlog.Backend.StepProgress`):
 a channel-backed `StepProgressReporter` broadcaster, context extensions
 (`AttachStepProgressReporter` / `ReportStepProgress` — the reporter is OPTIONAL,
 steps no-op when absent), and `SendStepProgressStreamAsync` which runs the
@@ -131,6 +133,6 @@ restores the form with a generic error. `RegistrationProgressMessages`
 
 ## Reference implementations
 
-- Backend helper: `snowcoreBlog.Backend/Shared/Infrastructure/StepProgress/StepProgressSseExtensions.cs`, `StepProgressContextExtensions.cs`
+- Backend helper: `snowcoreBlog.Backend/Shared/StepProgress/StepProgressSseExtensions.cs`, `StepProgressContextExtensions.cs`
 - Endpoints: `.../ReadersManagement/Endpoints/ReaderAccounts/RequestCreateByEmailEndpoint.cs`, `ConfirmCreateByEmailEndpoint.cs`, `ConfirmCreateByAuthenticatorEndpoint.cs`
 - Frontend: `snowcoreBlog.Frontend/snowcoreBlog.Frontend.Infrastructure/Protocol/Sse/`, `snowcoreBlog.Frontend/Modules/ReadersManagement/Pages/` registration pages
